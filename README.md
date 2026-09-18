@@ -12,6 +12,7 @@
 ## Documentation
 
 - [Project Specification](docs/PROJECT_SPEC.md)
+- [Design Decisions](docs/DESIGN_DECISIONS.md)
 - [Backlog](https://github.com/users/ianbunag/projects/4/views/1)
 - Sprint #1 (09/21-09/27)
   - [Sprint board](https://github.com/users/ianbunag/projects/4/views/2)
@@ -37,6 +38,16 @@
   - [Sprint board](https://github.com/users/ianbunag/projects/4/views/7)
   - [Burndown chart](docs/burndown-charts/sprint-6.png)
   - [Journal](docs/JOURNAL.md#sprint-6-1123-1206)
+
+## Implementation Patterns
+
+- **Stateless UI**: State is never tracked in the application. If data changes, navigate to another page or refresh the current page.
+- **HTTP Verbs**: Use appropriate HTTP methods for API requests:
+  - `GET`: Retrieve a resource (read-only).
+  - `POST`: Create a new resource.
+  - `PUT`: Replace an entire resource.
+  - `PATCH`: Partially update an existing resource.
+  - `DELETE`: Remove a resource.
 
 ## Diagrams
 
