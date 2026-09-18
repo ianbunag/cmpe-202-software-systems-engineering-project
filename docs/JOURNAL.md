@@ -1,0 +1,96 @@
+# Journal
+
+This document records Team BAYJ's Scrum activities across each sprint, including sprint planning notes, daily scrum updates, and sprint retrospectives.
+
+## Team Working Agreement & Project Kickoff (09/16)
+
+### Team & Introductions
+- **Team Name**: BAYJ
+- **Members & GitHub Handles**:
+  - John Ian Jose Buñag (Project Management / Support): [ianbunag](https://github.com/ianbunag)
+  - Alex (Admin): [nonsense-factory](https://github.com/nonsense-factory)
+  - Bryce (Customer): [BryTak1](https://github.com/BryTak1)
+  - Yinlong / Eric (Host): [mylcd](https://github.com/mylcd)
+
+### Agile Workflow & Project Management
+- **AI Usage**: Approved across the entire lifecycle for creating tickets, summarizing weekly meetings, and application development.
+- **Meetings**: Scheduled for 1 day per session or via Discord sub-channels. Modes include asynchronous Discord discussions, synchronous video calls with Google Docs for notes, and meetings held before class.
+- **Backlog & Tracking**: Managed using GitHub Projects combined with Google Sheets for the burndown chart.
+- **XP Core Values**: Communication and Respect.
+- **Task Breakdown**: Tasks will be broken down per feature. Wireframes and architectural diagrams (database table design for the whole application and high-level data flow) will be created before implementation starts, with low-level diagrams created optionally per feature.
+- **Code Reviews**: Not required; individuals should focus on ensuring code works and nothing breaks.
+
+### Tech Stack & Architecture
+- **Repositories**: Separate frontend and backend repositories using TypeScript/JavaScript (framework to be decided via a dedicated ticket).
+- **Database**: Relational database.
+- **Local Development**: Containerized with Docker.
+- **Cloud Provider**: AWS.
+- **Additional Focus**: Security.
+
+### Component Ownership
+- **Separation Strategy**: Organized by feature rather than discipline.
+- **Assignments**:
+  - **Admin**: Alex
+  - **Host**: Eric
+  - **Customer**: Bryce
+  - **PM & Support**: John
+
+## Sprint #1 (09/21-09/27)
+
+### Sprint Planning
+
+### Daily Scrum #1
+
+### Daily Scrum #2
+
+### Sprint Retrospective
+
+## Sprint #2 (09/28-10/11)
+
+### Sprint Planning
+
+### Daily Scrum #1
+
+### Daily Scrum #2
+
+### Sprint Retrospective
+
+## Sprint #3 (10/12-10/25)
+
+### Sprint Planning
+
+### Daily Scrum #1
+
+### Daily Scrum #2
+
+### Sprint Retrospective
+
+## Sprint #4 (10/26-11/08)
+
+### Sprint Planning
+
+### Daily Scrum #1
+
+### Daily Scrum #2
+
+### Sprint Retrospective
+
+## Sprint #5 (11/09-11/22)
+
+### Sprint Planning
+
+### Daily Scrum #1
+
+### Daily Scrum #2
+
+### Sprint Retrospective
+
+## Sprint #6 (11/23-12/06)
+
+### Sprint Planning
+
+### Daily Scrum #1
+
+### Daily Scrum #2
+
+### Sprint Retrospective
