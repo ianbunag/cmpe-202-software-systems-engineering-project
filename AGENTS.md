@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Refer to README.md for how to work with this codebase (starting services, builds, tests, etc.) and any extra agent instructions. Refer to PERSONAL_AGENTS.md for developer-specific agent instructions, if it exists.
+Refer to README.md for how to work with this codebase (starting services, builds, tests, etc.) and any extra agent instructions. Refer to [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) for functional and architectural project specifications. Refer to PERSONAL_AGENTS.md for developer-specific agent instructions, if it exists.
 
 ## Role & mindset
 
