@@ -13,6 +13,7 @@
 
 - [Project Specification](docs/PROJECT_SPEC.md)
 - [Backlog](https://github.com/users/ianbunag/projects/4/views/1)
+- [Current Sprint](https://github.com/users/ianbunag/projects/4/views/9)
 - Sprint #1 (09/21-09/27)
   - [Sprint board](https://github.com/users/ianbunag/projects/4/views/2)
   - [Burndown chart](docs/burndown-charts/sprint-1.png)
