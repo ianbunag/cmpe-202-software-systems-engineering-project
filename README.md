@@ -36,4 +36,24 @@
   - [Sprint board](https://github.com/users/ianbunag/projects/4/views/7)
   - [Burndown chart](docs/burndown-charts/sprint-6.png)
   - [Journal](docs/JOURNAL.md#sprint-6-1123-1206)
+
+## Diagrams
+
+### Deployment Diagram
+
+![Deployment Diagram](docs/deployment-diagram.png)
+
+### Component Diagrams
+
+#### Admin Component Diagram
+
+![Admin Component Diagram](docs/component-diagrams/admin.png)
+
+#### Customer Component Diagram
+
+![Customer Component Diagram](docs/component-diagrams/customer.png)
+
+#### Host Component Diagram
+
+![Host Component Diagram](docs/component-diagrams/host.png)
  
