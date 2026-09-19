@@ -21,3 +21,9 @@ Refer to README.md for how to work with this codebase (starting services, builds
 ## Security
 
 - Never hardcode, log, or commit secrets.
+
+## MCP Resources
+
+- GitHub Repository: https://github.com/ianbunag/cmpe-202-software-systems-engineering-project
+- GitHub Issue Repository: https://github.com/ianbunag/cmpe-202-software-systems-engineering-project-tasks
+- GitHub Project: https://github.com/users/ianbunag/projects/4
