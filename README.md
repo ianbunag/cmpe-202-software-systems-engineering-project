@@ -49,6 +49,10 @@
   - `PUT`: Replace an entire resource.
   - `PATCH`: Partially update an existing resource.
   - `DELETE`: Remove a resource.
+- **Naming Conventions**:
+  - **Files & directories**: `kebab-case` / dash-case (e.g., `user-profile.tsx`, `auth-service.ts`).
+  - **React components**: `PascalCase` (e.g., `UserProfile`, `ListingCard`).
+  - **Functions & methods**: `camelCase` (e.g., `fetchListingById`, `formatCurrency`).
 
 ## Diagrams
 
