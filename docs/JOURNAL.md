@@ -35,9 +35,11 @@ This document records Team BAYJ's Scrum activities across each sprint, including
   - **Customer**: Bryce
   - **PM & Support**: John
 
-## Sprint #1 (09/21-09/27)
+## Sprint #1 (09/14-09/27)
 
 ### Sprint Planning
+
+For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 tasks focused on laying foundational architecture and ramping up on the project tech stack. Our initial priorities involve scaffolding the project repository and application framework, provisioning a shared development database, and defining a global styling strategy. In parallel, team members are creating high-level UML component diagrams for the Customer, Admin, and Host domains to align on architecture before implementation begins, while conducting dedicated tooling spikes to gain familiarity with the required development environment and libraries.
 
 ### Daily Scrum #1
 
