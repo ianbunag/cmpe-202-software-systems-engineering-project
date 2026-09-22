@@ -2,7 +2,7 @@
 
 This document records Team BAYJ's Scrum activities across each sprint, including sprint planning notes, daily scrum updates, and sprint retrospectives.
 
-## Team Working Agreement & Project Kickoff (09/16)
+## Team Working Agreement & Project Kickoff
 
 ### Team & Introductions
 - **Team Name**: BAYJ
@@ -43,9 +43,12 @@ For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 ta
 
 ### Daily Scrum #1
 
-### Daily Scrum #2
+- **Alex**: Worked on admin feature architecture and is currently in progress on the Admin UML component diagram. Next steps are completing the diagram and starting the tooling spike. No blockers.
+- **Bryce**: Completed the Customer UML component diagram. Next focus is beginning the tooling spike to get familiar with the project stack. No blockers.
+- **Yinlong**: Completed the Host UML component diagram. Next steps involve starting the tooling spike to prepare for host feature development. No blockers.
+- **John**: Completed the initial repository and project scaffolding. Next priorities are scaffolding the application framework and provisioning the shared development database. No blockers.
 
-### Sprint Retrospective
+### Daily Scrum #2
 
 ## Sprint #2 (09/28-10/11)
 
@@ -55,8 +58,6 @@ For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 ta
 
 ### Daily Scrum #2
 
-### Sprint Retrospective
-
 ## Sprint #3 (10/12-10/25)
 
 ### Sprint Planning
@@ -64,8 +65,6 @@ For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 ta
 ### Daily Scrum #1
 
 ### Daily Scrum #2
-
-### Sprint Retrospective
 
 ## Sprint #4 (10/26-11/08)
 
@@ -75,8 +74,6 @@ For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 ta
 
 ### Daily Scrum #2
 
-### Sprint Retrospective
-
 ## Sprint #5 (11/09-11/22)
 
 ### Sprint Planning
@@ -85,8 +82,6 @@ For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 ta
 
 ### Daily Scrum #2
 
-### Sprint Retrospective
-
 ## Sprint #6 (11/23-12/06)
 
 ### Sprint Planning
@@ -94,5 +89,3 @@ For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 ta
 ### Daily Scrum #1
 
 ### Daily Scrum #2
-
-### Sprint Retrospective
