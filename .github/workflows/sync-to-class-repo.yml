@@ -1,0 +1,27 @@
+name: Sync to Class Repository
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  sync:
+    name: Sync main to SJSU Class Repo
+    if: github.repository == 'ianbunag/cmpe-202-software-systems-engineering-project'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Push main to Class Remote
+        env:
+          CLASS_REPO_PAT: ${{ secrets.CLASS_REPO_PAT }}
+        run: |
+          git remote add class "https://x-access-token:${CLASS_REPO_PAT}@github.com/gopinathsjsu/cmpe202-03-fall2026-bayj-teamproject.git"
+          git push class main:main
