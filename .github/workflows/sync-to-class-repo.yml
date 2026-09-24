@@ -23,5 +23,5 @@ jobs:
         env:
           CLASS_REPO_PAT: ${{ secrets.CLASS_REPO_PAT }}
         run: |
-          git remote add class "https://x-access-token:${CLASS_REPO_PAT}@github.com/gopinathsjsu/cmpe202-03-fall2026-bayj-teamproject.git"
+          git remote add class "https://${CLASS_REPO_PAT}@github.com/gopinathsjsu/cmpe202-03-fall2026-bayj-teamproject.git"
           git push class main:main
