@@ -13,7 +13,6 @@
 
 - [Project Specification](docs/PROJECT_SPEC.md)
 - [Design Decisions](docs/DESIGN_DECISIONS.md)
-- [Infrastructure (Terraform)](terraform/README.md)
 - [Backlog](https://github.com/users/ianbunag/projects/4/views/1)
 - [Current Sprint](https://github.com/users/ianbunag/projects/4/views/9)
 - Sprint #1 (09/14-09/27)
