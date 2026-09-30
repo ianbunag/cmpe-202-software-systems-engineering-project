@@ -5,7 +5,7 @@ import viteLogo from "../assets/vite.svg";
 import './index.css'
 import "./Html.css";
 
-function Html() {
+export default function Html() {
     const [count, setCount] = useState(0)
 
     return (
@@ -119,5 +119,3 @@ function Html() {
         </div>
     )
 }
-
-export default Html

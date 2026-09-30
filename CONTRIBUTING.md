@@ -2,7 +2,8 @@
 
 ## Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) (with Docker Compose)
+- [Docker](https://docs.docker.com/get-docker/) (with Docker Compose), **or**
+- [Node.js v26+](https://nodejs.org/) if developing without Docker
 
 ## Local Development
 
@@ -29,6 +30,12 @@ docker exec -it app sh
 ```bash
 docker compose down
 ```
+
+## Alternative: Running Locally (Without Docker)
+
+If you prefer not to use Docker, install [Node.js](https://nodejs.org/) (which includes `npm`) locally.
+
+You can then run commands directly in your terminal instead of entering the container.
 
 ## Running Frontend
 
