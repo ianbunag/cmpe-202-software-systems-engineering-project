@@ -71,13 +71,21 @@ Inside the container:
 cd backend
 ```
 
-### 2. Install dependencies
+### 2. Configure environment variables
+
+Copy `.env.example` to `.env` and populate the values:
+
+```bash
+cp .env.example .env
+```
+
+### 3. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Start the development server
+### 4. Start the development server
 
 ```bash
 npm run dev
