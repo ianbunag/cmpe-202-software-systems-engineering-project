@@ -12,5 +12,6 @@ services:
     working_dir: /app
     ports:
       - "3000:3000"
+      - "3001:3001"
     stdin_open: true
     tty: true
