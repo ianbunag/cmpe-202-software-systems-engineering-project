@@ -61,6 +61,30 @@ npm run dev
 
 App will be available at `http://localhost:3000`.
 
+## Running Backend
+
+Inside the container:
+
+### 1. Navigate to the backend directory
+
+```bash
+cd backend
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Start the development server
+
+```bash
+npm run dev
+```
+
+API will be available at `http://localhost:3001`.
+
 ## Installing JavaScript Packages
 
 Search for packages on [npm](https://www.npmjs.com/).
