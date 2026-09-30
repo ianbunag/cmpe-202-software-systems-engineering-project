@@ -6,14 +6,26 @@
 
 ## Local Development
 
-### 1. Build and Start the Environment
+### 1. Build the container
 
 ```bash
-docker compose up -d --build
+docker compose build
 ```
 
-### 2. Enter the Container
+### 2. Start the container
+
+```bash
+docker compose up -d
+```
+
+### 3. Enter the container
 
 ```bash
 docker exec -it app sh
+```
+
+### 4. Stop the container
+
+```bash
+docker compose down
 ```
