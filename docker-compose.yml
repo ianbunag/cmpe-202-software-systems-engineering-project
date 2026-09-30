@@ -1,0 +1,14 @@
+name: bayjbnb
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/local/Dockerfile
+    container_name: app
+    volumes:
+      - ./frontend:/app/frontend
+      - ./backend:/app/backend
+    working_dir: /app
+    stdin_open: true
+    tty: true

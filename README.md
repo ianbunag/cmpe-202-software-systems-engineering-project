@@ -9,6 +9,10 @@
 | **Y**inlong Mi | Software Engineer (Host) | [mylcd](https://github.com/mylcd) | yinlong.mi@sjsu.edu |
 | **J**ohn Ian Buñag | Project Manager, Software Engineer (Support) | [ianbunag](https://github.com/ianbunag) | johnian.bunag@sjsu.edu |
 
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md)
+
 ## Documentation
 
 - [Project Specification](docs/PROJECT_SPEC.md)
