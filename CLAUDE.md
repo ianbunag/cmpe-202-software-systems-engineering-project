@@ -1,1 +1,1 @@
-Refer to @AGENTS.md for instructions.
+Refer to @PERSONAL_AGENTS.md for instructions.
