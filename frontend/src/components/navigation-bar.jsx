@@ -6,6 +6,16 @@ import Toolbar from '@mui/material/Toolbar';
 import {Link} from 'react-router';
 import BrandLogo from './brand-logo.jsx';
 
+const NAV_LINKS = [
+    {label: 'Rentals', to: '/rentals'},
+    {label: 'Bookings', to: '/bookings'},
+    {label: 'Dashboard', to: '/host'},
+    {label: 'Listings', to: '/listings'},
+    {label: 'Dashboard', to: '/admin'},
+    {label: 'Approvals', to: '/approvals'},
+    {label: 'Management', to: '/management'},
+];
+
 export default function NavigationBar() {
     return (
         <AppBar
@@ -20,15 +30,45 @@ export default function NavigationBar() {
         >
             <Container maxWidth="lg">
                 <Toolbar disableGutters sx={{justifyContent: 'space-between', minHeight: 64}}>
-                    <Box sx={{display: 'flex', alignitems: 'center'}}>
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 3}}>
                         <BrandLogo/>
+                        <NavigationLinks/>
                     </Box>
-                    <Box sx={{display: 'flex', alignitems: 'center', gap: 2}}>
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 2}}>
                         <SignInButton/>
                     </Box>
                 </Toolbar>
             </Container>
         </AppBar>
+    );
+}
+
+function NavigationLinks() {
+    return (
+        <Box component="nav" sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
+            {NAV_LINKS.map((link) => (
+                <Button
+                    key={link.to}
+                    component={Link}
+                    to={link.to}
+                    color="inherit"
+                    size="medium"
+                    sx={{
+                        textTransform: 'none',
+                        fontWeight: 500,
+                        color: 'text.secondary',
+                        px: 1.5,
+                        borderRadius: 2,
+                        '&:hover': {
+                            color: 'text.primary',
+                            backgroundColor: 'action.hover',
+                        },
+                    }}
+                >
+                    {link.label}
+                </Button>
+            ))}
+        </Box>
     );
 }
 
