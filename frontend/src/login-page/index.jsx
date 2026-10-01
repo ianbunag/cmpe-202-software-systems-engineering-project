@@ -4,9 +4,11 @@ import Container from '@mui/material/Container';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import useTitle from '../hooks/use-title.js';
 import useAuth from './use-auth.js';
 
 export default function LoginPage() {
+    useTitle('Sign In');
     const {role, isAuthenticated, login} = useAuth();
 
     function handleSelectRole(selectedRole, destination) {

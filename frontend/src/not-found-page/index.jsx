@@ -3,8 +3,10 @@ import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import {Link, useNavigate} from 'react-router';
+import useTitle from '../hooks/use-title.js';
 
 export default function NotFoundPage() {
+    useTitle('Page Not Found');
     const navigate = useNavigate();
 
     return (
