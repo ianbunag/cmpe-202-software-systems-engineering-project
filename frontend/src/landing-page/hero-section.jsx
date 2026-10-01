@@ -17,7 +17,7 @@ export default function HeroSection() {
             }}
         >
             <Container maxWidth="lg">
-                <Grid container spacing={6} alignItems="center">
+                <Grid container spacing={6} alignitems="center">
                     <Grid size={{xs: 12, md: 6}}>
                         <HeroCopy/>
                     </Grid>

@@ -113,7 +113,7 @@ function FeatureCard({feature}) {
 
 function FeatureHighlightItem({text}) {
     return (
-        <Box sx={{display: 'flex', alignItems: 'flex-start', gap: 1}}>
+        <Box sx={{display: 'flex', alignitems: 'flex-start', gap: 1}}>
             <Box
                 component="span"
                 sx={{

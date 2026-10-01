@@ -9,7 +9,7 @@ export default function BrandLogo({color = 'inherit', iconSize = 28, to = '/'}) 
             to={to}
             sx={{
                 display: 'inline-flex',
-                alignItems: 'center',
+                alignitems: 'center',
                 gap: 1.25,
                 textDecoration: 'none',
                 color,

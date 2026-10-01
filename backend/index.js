@@ -1,31 +1,14 @@
 import express from 'express';
-import createKnex from 'knex';
+import cors from './middlewares/cors.js';
+import examplesRouter from './routes/examples.js';
+import utilitiesRouter from './routes/utilities.js';
 
 const app = express();
 const port = 3001;
-const knex = createKnex({
-    client: 'mysql2',
-    connection: {
-        host: process.env.DB_HOST,
-        port: process.env.DB_PORT,
-        user: process.env.DB_USER,
-        password: process.env.DB_PASS,
-        database: process.env.DB_NAME,
-    },
-});
 
-app.get('/', (req, res) => {
-    res.send('Hello World!');
-});
-
-app.get('/examples/knex', async (req, res) => {
-    const data = await knex('example').first();
-
-    res.json({
-        success: true,
-        data: data.value,
-    });
-});
+app.use(cors);
+app.use('/utilities', utilitiesRouter);
+app.use('/examples', examplesRouter);
 
 app.listen(port, () => {
     console.log(`Example app listening on port ${port}`);

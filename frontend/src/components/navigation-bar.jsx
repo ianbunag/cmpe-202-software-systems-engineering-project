@@ -20,10 +20,10 @@ export default function NavigationBar() {
         >
             <Container maxWidth="lg">
                 <Toolbar disableGutters sx={{justifyContent: 'space-between', minHeight: 64}}>
-                    <Box sx={{display: 'flex', alignItems: 'center'}}>
+                    <Box sx={{display: 'flex', alignitems: 'center'}}>
                         <BrandLogo/>
                     </Box>
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: 2}}>
+                    <Box sx={{display: 'flex', alignitems: 'center', gap: 2}}>
                         <SignInButton/>
                     </Box>
                 </Toolbar>
