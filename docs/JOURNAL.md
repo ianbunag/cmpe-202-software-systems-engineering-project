@@ -50,6 +50,11 @@ For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 ta
 
 ### Daily Scrum #2
 
+- **Alex**: Spent time familiarizing himself with the chosen tech stack. Next steps are picking up a story from the backlog to begin implementation by Tuesday or Wednesday. No blockers.
+- **Bryce**: Explored the tech stack further and worked through the database schema design for customers. Next steps are selecting and implementing a general task from the backlog. No blockers.
+- **Yinlong**: Busy with other project commitments. Next steps are continuing work on the tooling spike ticket. No blockers.
+- **John**: Started configuring the group AWS account, team access permissions, and the shared database. Next steps are continuing database setup and provisioning the frontend and backend services. No blockers.
+
 ## Sprint #2 (09/28-10/11)
 
 ### Sprint Planning
