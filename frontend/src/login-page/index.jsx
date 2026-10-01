@@ -4,16 +4,14 @@ import Container from '@mui/material/Container';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import {useNavigate} from 'react-router';
 import useAuth from './use-auth.js';
 
 export default function LoginPage() {
     const {role, isAuthenticated, login} = useAuth();
-    const navigate = useNavigate();
 
     function handleSelectRole(selectedRole, destination) {
         login(selectedRole);
-        navigate(destination);
+        window.location.href = destination;
     }
 
     return (
