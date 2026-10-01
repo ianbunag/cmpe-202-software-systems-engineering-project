@@ -1,59 +1,126 @@
 import {BrowserRouter, Route, Routes} from 'react-router';
-import PageTitle from './components/page-title.jsx';
+import GuardedPage from './components/guarded-page.jsx';
+import PlaceholderPage from './components/placeholder-page.jsx';
 import CompanyDetailsPage from './company-details-page/index.jsx';
 import LandingPage from './landing-page/index.jsx';
 import RootLayout from './layouts/root-layout.jsx';
 import LoginPage from './login-page/index.jsx';
+import ExamplesPage from './examples-page/index.jsx';
+import NotFoundPage from './components/not-found-page.jsx';
 import PrivacyPage from './privacy-page/index.jsx';
 import TermsPage from './terms-page/index.jsx';
 
 export default function AppRouter() {
-    const appName = import.meta.env.VITE_APP_NAME;
-
     return (
         <BrowserRouter>
             <Routes>
                 <Route element={<RootLayout/>}>
+                    <Route path="/" element={<LandingPage/>}/>
+                    <Route path="/login" element={<LoginPage/>}/>
                     <Route
-                        path="/"
+                        path="/rentals"
                         element={
-                            <PageTitle title={`${appName} | Vacation Rentals & Stays`}>
-                                <LandingPage/>
-                            </PageTitle>
+                            <GuardedPage allowedRoles={['customer']}>
+                                <PlaceholderPage
+                                    heading="Vacation Rentals"
+                                    message="Browse and search rental properties."
+                                />
+                            </GuardedPage>
                         }
                     />
                     <Route
-                        path="/login"
+                        path="/rentals/:id"
                         element={
-                            <PageTitle title={`Sign In | ${appName}`}>
-                                <LoginPage/>
-                            </PageTitle>
+                            <GuardedPage allowedRoles={['customer']}>
+                                <PlaceholderPage
+                                    heading="Rental Details"
+                                    message="View listing details and book your stay."
+                                />
+                            </GuardedPage>
                         }
                     />
                     <Route
-                        path="/privacy"
+                        path="/bookings"
                         element={
-                            <PageTitle title={`Privacy Policy | ${appName}`}>
-                                <PrivacyPage/>
-                            </PageTitle>
+                            <GuardedPage allowedRoles={['customer']}>
+                                <PlaceholderPage
+                                    heading="My Bookings"
+                                    message="View and manage your reservations."
+                                />
+                            </GuardedPage>
                         }
                     />
                     <Route
-                        path="/terms"
+                        path="/host"
                         element={
-                            <PageTitle title={`Terms of Service | ${appName}`}>
-                                <TermsPage/>
-                            </PageTitle>
+                            <GuardedPage allowedRoles={['host']}>
+                                <PlaceholderPage
+                                    heading="Host Dashboard"
+                                    message="Analytics and rental performance."
+                                />
+                            </GuardedPage>
                         }
                     />
                     <Route
-                        path="/company-details"
+                        path="/listings"
                         element={
-                            <PageTitle title={`Company Details | ${appName}`}>
-                                <CompanyDetailsPage/>
-                            </PageTitle>
+                            <GuardedPage allowedRoles={['host']}>
+                                <PlaceholderPage
+                                    heading="My Listings"
+                                    message="Manage your property listings."
+                                />
+                            </GuardedPage>
                         }
                     />
+                    <Route
+                        path="/listings/:id"
+                        element={
+                            <GuardedPage allowedRoles={['host']}>
+                                <PlaceholderPage
+                                    heading="Edit Listing"
+                                    message="Update property specifications and availability."
+                                />
+                            </GuardedPage>
+                        }
+                    />
+                    <Route
+                        path="/admin"
+                        element={
+                            <GuardedPage allowedRoles={['admin']}>
+                                <PlaceholderPage
+                                    heading="Admin Dashboard"
+                                    message="System analytics and platform overview."
+                                />
+                            </GuardedPage>
+                        }
+                    />
+                    <Route
+                        path="/approvals"
+                        element={
+                            <GuardedPage allowedRoles={['admin']}>
+                                <PlaceholderPage
+                                    heading="Listing Approvals"
+                                    message="Review and approve pending listings."
+                                />
+                            </GuardedPage>
+                        }
+                    />
+                    <Route
+                        path="/management"
+                        element={
+                            <GuardedPage allowedRoles={['admin']}>
+                                <PlaceholderPage
+                                    heading="Listing Management"
+                                    message="Audit and moderate platform listings."
+                                />
+                            </GuardedPage>
+                        }
+                    />
+                    <Route path="/privacy" element={<PrivacyPage/>}/>
+                    <Route path="/terms" element={<TermsPage/>}/>
+                    <Route path="/company-details" element={<CompanyDetailsPage/>}/>
+                    <Route path="/examples/not-found" element={<ExamplesPage/>}/>
+                    <Route path="*" element={<NotFoundPage/>}/>
                 </Route>
             </Routes>
         </BrowserRouter>

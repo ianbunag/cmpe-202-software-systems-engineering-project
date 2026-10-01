@@ -4,8 +4,11 @@ import Divider from '@mui/material/Divider';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import useTitle from '../hooks/use-title.js';
 
 export default function PrivacyPage() {
+    useTitle('Privacy Policy');
+
     return (
         <Container maxWidth="md" sx={{py: {xs: 6, md: 10}}}>
             <Paper
