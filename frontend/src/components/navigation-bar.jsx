@@ -7,15 +7,23 @@ import {Link} from 'react-router';
 import BrandLogo from './brand-logo.jsx';
 import useAuth from '../login-page/use-auth.js';
 
-const NAV_LINKS = [
-    {label: 'Rentals', to: '/rentals'},
-    {label: 'Bookings', to: '/bookings'},
-    {label: 'Dashboard', to: '/host'},
-    {label: 'Listings', to: '/listings'},
-    {label: 'Dashboard', to: '/admin'},
-    {label: 'Approvals', to: '/approvals'},
-    {label: 'Management', to: '/management'},
-];
+const ROLE_NAV_LINKS = {
+    customer: [
+        {label: 'Rentals', to: '/rentals'},
+        {label: 'Bookings', to: '/bookings'},
+    ],
+    host: [
+        {label: 'Dashboard', to: '/host'},
+        {label: 'Listings', to: '/listings'},
+    ],
+    admin: [
+        {label: 'Dashboard', to: '/admin'},
+        {label: 'Approvals', to: '/approvals'},
+        {label: 'Management', to: '/management'},
+    ],
+};
+
+const GUEST_NAV_LINKS = [];
 
 export default function NavigationBar() {
     return (
@@ -45,9 +53,12 @@ export default function NavigationBar() {
 }
 
 function NavigationLinks() {
+    const {role} = useAuth();
+    const links = getNavLinks(role);
+
     return (
         <Box component="nav" sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-            {NAV_LINKS.map((link) => (
+            {links.map((link) => (
                 <Button
                     key={link.to}
                     component={Link}
@@ -71,6 +82,13 @@ function NavigationLinks() {
             ))}
         </Box>
     );
+}
+
+function getNavLinks(role) {
+    if (role && ROLE_NAV_LINKS[role]) {
+        return ROLE_NAV_LINKS[role];
+    }
+    return GUEST_NAV_LINKS;
 }
 
 function AuthActionButton() {
