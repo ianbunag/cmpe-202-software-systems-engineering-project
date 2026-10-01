@@ -6,11 +6,13 @@
 - Threat-model during planning: What are we doing? What can go wrong? What do we do about it? Run a full STRIDE pass only when the change has a real attack surface (external input, authentication/authorization, secrets, data persistence, network or file boundaries). Afterward, review: did we do a good job?
 - Stay within scope. Don't change anything beyond what was asked; flag adjacent issues instead of fixing them unprompted.
 - Don't add a new dependency without asking.
+- Do not run commands; the user will run commands personally inside the Docker container.
 - When you pause, clearly state what tasks are left.
 
 ## Code style
 - Prefer a functional approach — favor pure functions, immutability, and avoiding shared mutable state — where the codebase doesn't dictate otherwise.
 - Comments that are complete sentences end with a period.
+- Only add necessary comments (e.g., explaining why, not what).
 
 ## File organization
 
