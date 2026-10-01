@@ -5,7 +5,8 @@ import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import {Link} from 'react-router';
-import heroImg from '../assets/hero.jpeg'
+import heroImg from '../assets/hero.jpeg';
+import useAuth from '../login-page/use-auth.js';
 
 export default function HeroSection() {
     return (
@@ -32,6 +33,10 @@ export default function HeroSection() {
 }
 
 function HeroCopy() {
+    const {role} = useAuth();
+    const ctaDestination = getCtaDestination(role);
+    const ctaLabel = getCtaLabel(role);
+
     return (
         <Stack spacing={3}>
             <Box>
@@ -79,11 +84,11 @@ function HeroCopy() {
             <Stack direction={{xs: 'column', sm: 'row'}} spacing={2} sx={{pt: 1}}>
                 <Button
                     component={Link}
-                    to="/login"
+                    to={ctaDestination}
                     variant="contained"
                     color="primary"
                     size="large"
-                    aria-label="Sign in"
+                    aria-label={ctaLabel}
                     sx={{
                         py: 1.5,
                         px: 4,
@@ -94,11 +99,37 @@ function HeroCopy() {
                         boxShadow: 2,
                     }}
                 >
-                    Sign In
+                    {ctaLabel}
                 </Button>
             </Stack>
         </Stack>
     );
+}
+
+function getCtaDestination(role) {
+    if (role === 'host') {
+        return '/host';
+    }
+    if (role === 'admin') {
+        return '/admin';
+    }
+    if (role === 'customer') {
+        return '/rentals';
+    }
+    return '/login';
+}
+
+function getCtaLabel(role) {
+    if (role === 'host') {
+        return 'Go to Dashboard';
+    }
+    if (role === 'admin') {
+        return 'Go to Dashboard';
+    }
+    if (role === 'customer') {
+        return 'Explore Rentals';
+    }
+    return 'Sign In';
 }
 
 function HeroVisual() {
