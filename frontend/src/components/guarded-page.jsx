@@ -1,5 +1,5 @@
 import {Outlet} from 'react-router';
-import NotFoundPage from '../not-found-page/index.jsx';
+import NotFoundPage from '../components/not-found-page.jsx';
 import useAuth from '../login-page/use-auth.js';
 
 export default function GuardedPage({allowedRoles = [], children}) {

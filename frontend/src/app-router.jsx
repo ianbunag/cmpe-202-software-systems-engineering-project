@@ -5,7 +5,8 @@ import CompanyDetailsPage from './company-details-page/index.jsx';
 import LandingPage from './landing-page/index.jsx';
 import RootLayout from './layouts/root-layout.jsx';
 import LoginPage from './login-page/index.jsx';
-import NotFoundPage from './not-found-page/index.jsx';
+import ExamplesPage from './examples-page/index.jsx';
+import NotFoundPage from './components/not-found-page.jsx';
 import PrivacyPage from './privacy-page/index.jsx';
 import TermsPage from './terms-page/index.jsx';
 
@@ -118,6 +119,7 @@ export default function AppRouter() {
                     <Route path="/privacy" element={<PrivacyPage/>}/>
                     <Route path="/terms" element={<TermsPage/>}/>
                     <Route path="/company-details" element={<CompanyDetailsPage/>}/>
+                    <Route path="/examples/not-found" element={<ExamplesPage/>}/>
                     <Route path="*" element={<NotFoundPage/>}/>
                 </Route>
             </Routes>
