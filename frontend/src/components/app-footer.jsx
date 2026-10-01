@@ -34,14 +34,16 @@ export default function AppFooter() {
 
                 <Stack
                     direction={{xs: 'column', sm: 'row'}}
-                    justifycontent="space-between"
-                    alignitems="center"
                     spacing={2}
+                    sx={{
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                    }}
                 >
                     <Typography variant="caption" color="text.secondary">
                         © {year} {import.meta.env.VITE_COMPANY_NAME || 'BAYJ, Inc.'}. All rights reserved.
                     </Typography>
-                    <Stack direction="row" spacing={1.5} alignitems="center">
+                    <Stack direction="row" spacing={1.5} sx={{alignItems: 'center'}}>
                         <Link
                             component={RouterLink}
                             to="/privacy"

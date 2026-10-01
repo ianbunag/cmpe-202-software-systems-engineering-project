@@ -75,7 +75,7 @@ export default function ErrorPage({onRetry}) {
                         gap: 2,
                     }}
                 >
-                    {onRetry ? (
+                    {onRetry && (
                         <Button
                             variant="contained"
                             color="primary"
@@ -93,46 +93,26 @@ export default function ErrorPage({onRetry}) {
                         >
                             Try Again
                         </Button>
-                    ) : (
-                        <Button
-                            component={Link}
-                            to="/"
-                            variant="contained"
-                            color="primary"
-                            size="large"
-                            sx={{
-                                width: {xs: '100%', sm: 'auto'},
-                                textTransform: 'none',
-                                fontWeight: 700,
-                                borderRadius: 3,
-                                px: 4,
-                                py: 1.5,
-                                boxShadow: '0 8px 20px -4px rgba(255, 56, 92, 0.35)',
-                            }}
-                        >
-                            Back to Civilization
-                        </Button>
                     )}
 
-                    {onRetry && (
-                        <Button
-                            component={Link}
-                            to="/"
-                            variant="outlined"
-                            color="inherit"
-                            size="large"
-                            sx={{
-                                width: {xs: '100%', sm: 'auto'},
-                                textTransform: 'none',
-                                fontWeight: 600,
-                                borderRadius: 3,
-                                px: 3.5,
-                                py: 1.5,
-                            }}
-                        >
-                            Back to Civilization
-                        </Button>
-                    )}
+                    <Button
+                        component={Link}
+                        to="/"
+                        variant={onRetry ? 'outlined' : 'contained'}
+                        color={onRetry ? 'inherit' : 'primary'}
+                        size="large"
+                        sx={{
+                            width: {xs: '100%', sm: 'auto'},
+                            textTransform: 'none',
+                            fontWeight: onRetry ? 600 : 700,
+                            borderRadius: 3,
+                            px: onRetry ? 3.5 : 4,
+                            py: 1.5,
+                            ...(onRetry ? {} : {boxShadow: '0 8px 20px -4px rgba(255, 56, 92, 0.35)'}),
+                        }}
+                    >
+                        Back to Civilization
+                    </Button>
 
                     <Button
                         variant="outlined"
