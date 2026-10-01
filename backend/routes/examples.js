@@ -19,7 +19,7 @@ router.get('/not-found', async (req, res) => {
     sendNotFound(res, 'The requested example resource was not found.');
 });
 
-router.get('/error', async (req, res) => {
+router.get('/error', async () => {
     // Simulate an unexpected error to demonstrate the global error handler.
     throw new Error('This is a simulated internal server error.');
 });
