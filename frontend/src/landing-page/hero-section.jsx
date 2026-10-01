@@ -5,6 +5,7 @@ import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import {Link} from 'react-router';
+import heroImg from '../assets/hero.jpeg'
 
 export default function HeroSection() {
     return (
@@ -114,7 +115,7 @@ function HeroVisual() {
         >
             <Box
                 component="img"
-                src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80"
+                src={heroImg}
                 alt="Modern luxury vacation rental with pool and scenic mountain backdrop"
                 loading="eager"
                 sx={{

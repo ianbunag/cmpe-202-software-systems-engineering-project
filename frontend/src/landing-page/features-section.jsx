@@ -6,6 +6,9 @@ import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import featuresForGuestsImg from "../assets/features-for-guests.jpeg";
+import featuresForHostsImg from "../assets/features-for-hosts.jpeg";
+import featuresVerifiedAndSecureImg from "../assets/features-verified-and-secure.jpeg";
 
 export default function FeaturesSection() {
     const features = getFeatureCardsData();
@@ -139,8 +142,7 @@ function getFeatureCardsData() {
             title: 'Effortless Search & Stays',
             description:
                 'Search by dates, duration (up to 14 days), guest counts, and location with interactive Google Maps integration.',
-            image:
-                'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80',
+            image: featuresForGuestsImg,
             imageAlt: 'Scenic vacation home interior and terrace',
             highlights: [
                 'Interactive map search by city, state, or zip code',
@@ -153,8 +155,7 @@ function getFeatureCardsData() {
             title: 'Listing & Performance Tools',
             description:
                 'Showcase your property with high-resolution photo galleries, customizable booking hours, and guest capacity controls.',
-            image:
-                'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80',
+            image: featuresForHostsImg,
             imageAlt: 'Bright modern apartment kitchen and living room',
             highlights: [
                 'Streamlined property onboarding and photo uploads',
@@ -167,8 +168,7 @@ function getFeatureCardsData() {
             title: 'Trusted Platform Standards',
             description:
                 'Peace of mind guaranteed through quality checks, verified host profiles, and comprehensive system oversight.',
-            image:
-                'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
+            image: featuresVerifiedAndSecureImg,
             imageAlt: 'Modern architecturally designed home exterior',
             highlights: [
                 'Admin review and approval for all new listings',
