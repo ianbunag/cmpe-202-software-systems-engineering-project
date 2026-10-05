@@ -10,7 +10,7 @@ export default function BrandLogo({color = 'inherit', iconSize = 28, to = '/'}) 
             sx={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 1.25,
+                gap: 0.5,
                 textDecoration: 'none',
                 color,
                 userSelect: 'none',
@@ -36,7 +36,8 @@ function HouseMark({size}) {
     return (
         <Box
             component="svg"
-            viewBox="0 0 32 32"
+            viewBox="0 5 44 44"
+            fill="none"
             sx={{
                 width: size,
                 height: size,
@@ -45,15 +46,12 @@ function HouseMark({size}) {
             }}
             aria-hidden="true"
         >
-            <path
-                d="M16 2.5L2 13.5L5 16L16 7.5L27 16L30 13.5L16 2.5Z"
-                fill="#FF385C"
-            />
-            <path
-                d="M6 14.5V28C6 28.5523 6.44772 29 7 29H13V20C13 19.4477 13.4477 19 14 19H18C18.5523 19 19 19.4477 19 20V29H25C25.5523 29 26 28.5523 26 28V14.5L16 6.8L6 14.5Z"
-                fill="#FF385C"
-            />
-            <circle cx="16" cy="13.5" r="2.2" fill="#FFFFFF"/>
+            <path fill="#FF385C" d="M31 13h5v8.5l-5-4.2V13z"/>
+            <path fill="#FF385C" d="M10 21.5L24 9.8l14 11.7V42H10V21.5z"/>
+            <path fill="none" stroke="#FF385C" d="M6 23.5L24 8.5l18 15"/>
+            <circle cx="24" cy="29" r="8" fill="#FFFFFF"/>
+            <path fill="#FF385C"
+                  d="M24 23.2a3.8 3.8 0 0 0-3.8 3.8c0 2.8 3.8 6.8 3.8 6.8s3.8-4 3.8-6.8a3.8 3.8 0 0 0-3.8-3.8zm0 5.2a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8z"/>
         </Box>
     );
 }
