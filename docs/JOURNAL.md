@@ -59,6 +59,8 @@ For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 ta
 
 ### Sprint Planning
 
+For Sprint 2 (09/28–10/11), the team committed to 20 newly pulled story points across 5 tasks alongside 33 spillover story points across 6 in-progress tasks carried over from Sprint 1, totaling 53 active story points. Core priorities for this sprint involve concluding outstanding foundational work—including tooling spikes for Bryce, Alex, and Yinlong, application framework scaffolding, global styling strategy evaluation, and the Admin UML component diagram—while kicking off front-end user experience and database architecture initiatives. Specifically, newly pulled efforts focus on implementing the public landing page, global navigation bar, and robust 404/403 error handlers across web views and APIs, while initiating database schema design for the Admin and Customer domains to collaborate toward a unified application data model.
+
 ### Daily Scrum #1
 
 ### Daily Scrum #2
