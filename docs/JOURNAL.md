@@ -63,6 +63,11 @@ For Sprint 2 (09/28–10/11), the team committed to 20 newly pulled story points
 
 ### Daily Scrum #1
 
+- **Alex**: Drafted the Admin database schema and opened a pull request with SQL table definitions for team review. Next steps are incorporating team feedback on overlapping domain entities and finalizing the SQL files. Blocked waiting on PR reviews.
+- **Bryce**: Created the customer database schema and drafted corresponding SQL generation commands. Next steps are reviewing Alex's schema PR to cross-check overlaps before pushing customer SQL files. No blockers.
+- **Yinlong**: Began reviewing JavaScript and relevant development tools for his tooling spike ticket. Next steps are continuing hands-on stack exploration to prepare for host feature work. No blockers.
+- **John**: Finished scaffolding the frontend and backend services, implemented the global navigation bar, and completed 404/403 error handlers for web views and API endpoints. Next steps are completing the public landing page using the agreed-upon project title "BAYBbnb" and planning database migrations once schemas finalize. No blockers.
+
 ### Daily Scrum #2
 
 ## Sprint #3 (10/12-10/25)
