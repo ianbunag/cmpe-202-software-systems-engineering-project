@@ -17,6 +17,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md)
 
 - [Project Specification](docs/PROJECT_SPEC.md)
 - [Design Decisions](docs/DESIGN_DECISIONS.md)
+- [Wireframes & Features](docs/WIREFRAMES_AND_FEATURES.md)
 - [Backlog](https://github.com/users/ianbunag/projects/4/views/1)
 - [Current Sprint](https://github.com/users/ianbunag/projects/4/views/9)
 - Sprint #1 (09/14-09/27)
