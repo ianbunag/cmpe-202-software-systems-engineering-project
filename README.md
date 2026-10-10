@@ -17,6 +17,8 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md)
 
 - [Project Specification](docs/PROJECT_SPEC.md)
 - [Design Decisions](docs/DESIGN_DECISIONS.md)
+- [Diagrams](docs/DIAGRAMS.md)
+- [Wireframes & Features](docs/WIREFRAMES_AND_FEATURES.md)
 - [Backlog](https://github.com/users/ianbunag/projects/4/views/1)
 - [Current Sprint](https://github.com/users/ianbunag/projects/4/views/9)
 - Sprint #1 (09/14-09/27)
@@ -57,24 +59,4 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md)
   - **Files & directories**: `kebab-case` / dash-case (e.g., `user-profile.tsx`, `auth-service.ts`).
   - **React components**: `PascalCase` (e.g., `UserProfile`, `ListingCard`).
   - **Functions & methods**: `camelCase` (e.g., `fetchListingById`, `formatCurrency`).
-
-## Diagrams
-
-### Deployment Diagram
-
-![Deployment Diagram](docs/deployment-diagram.png)
-
-### Component Diagrams
-
-#### Admin Component Diagram
-
-![Admin Component Diagram](docs/component-diagrams/admin.png)
-
-#### Customer Component Diagram
-
-![Customer Component Diagram](docs/component-diagrams/customer.png)
-
-#### Host Component Diagram
-
-![Host Component Diagram](docs/component-diagrams/host.png)
  
