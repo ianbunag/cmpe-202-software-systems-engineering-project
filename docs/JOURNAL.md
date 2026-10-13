@@ -79,6 +79,8 @@ For Sprint 2 (09/28–10/11), the team committed to 20 newly pulled story points
 
 ### Sprint Planning
 
+For Sprint 3 (10/12–10/25), the team committed to 50 story points focused on core feature development across the Authentication, Customer, Host, and Admin domains. Priorities for this sprint include implementing user authentication via Google SSO, a unified post-login registration screen, and role-based access control middlewares. In parallel, customer feature efforts focus on building the rentals search page and listing details view, host efforts center on finalizing the host database schema and implementing the listing creation page, and admin efforts focus on delivering the admin analytics dashboard and approvals queue.
+
 ### Daily Scrum #1
 
 ### Daily Scrum #2
