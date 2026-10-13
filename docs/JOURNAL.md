@@ -70,6 +70,11 @@ For Sprint 2 (09/28–10/11), the team committed to 20 newly pulled story points
 
 ### Daily Scrum #2
 
+- **Alex**: Worked on the database schema that the admin components require. No blockers.
+- **Bryce**: Added the customer schema after reviewing Alex's admin schema. No blockers.
+- **Yinlong**: Worked on viewing Alex's admin schema and finished studying the tools that the project is using.
+- **John**: Completed the public landing page and added the wireframes into the repository. No blockers.
+
 ## Sprint #3 (10/12-10/25)
 
 ### Sprint Planning
