@@ -56,3 +56,23 @@ resource "google_identity_platform_default_supported_idp_config" "google" {
 
   depends_on = [google_identity_platform_config.auth]
 }
+
+resource "google_firebase_web_app" "web_app" {
+  display_name = "${local.slug}-web"
+
+  depends_on = [google_firebase_project.default]
+}
+
+data "google_firebase_web_app_config" "web_app_config" {
+  web_app_id = google_firebase_web_app.web_app.app_id
+}
+
+output "firebase_client_config" {
+  description = "Client SDK configuration for the frontend application"
+  value = {
+    api_key     = data.google_firebase_web_app_config.web_app_config.api_key
+    auth_domain = data.google_firebase_web_app_config.web_app_config.auth_domain
+    project_id  = data.google_project.current.project_id
+    app_id      = google_firebase_web_app.web_app.app_id
+  }
+}

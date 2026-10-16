@@ -38,3 +38,11 @@ Store the credentials in GCP Secret Manager so Terraform can retrieve them durin
 The Terraform configuration requires these exact secret names:
 * `cmpe-202-google-oauth-client-id`
 * `cmpe-202-google-oauth-client-secret`
+
+---
+
+### Step 3: Export Firebase Client Config for Frontend
+
+The Terraform configuration in [`terraform/authentication.tf`](./terraform/authentication.tf) defines an output named `firebase_client_config`.
+
+When applied, synchronize this output with [`frontend/src/firebase-config.json`](frontend/src/firebase-config.json)
