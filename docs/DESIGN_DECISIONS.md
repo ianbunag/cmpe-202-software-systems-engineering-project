@@ -48,3 +48,20 @@ This document tracks architectural and design decisions made by Team BAYJ, captu
 - **Rationale:** Pre-built components provide polished, interactive elements out of the box and eliminate the need to write and maintain custom CSS files.
 - **Trade-offs:**
   - Requires learning specific component APIs and navigating occasional complexities when overriding default styles.
+
+---
+
+## Adopt Unified Google SSO and Email Authentication with Public Key Token Verification and Bearer Header Transport
+
+- **Date:** 10/16/2026
+- **Status:** Accepted
+- **Context:** The application requires a secure, unified authentication system that supports both Google Single Sign-On (SSO) and traditional Email/Password credentials across distinct user roles (Customer, Host, Admin). It must prevent client-side credential exposure, avoid unnecessary server-side secrets, and gracefully handle first-time user role onboarding.
+- **Decision:** Adopt Firebase Authentication on the frontend for credential exchange, standard `Authorization: Bearer <idToken>` headers on API requests, local cryptographic RS256 verification using Google's public x509 certificates, database-driven role resolution (`app_user` table), and client state synchronization.
+- **Rationale:** 
+  - Offloads credential handling and OAuth redirect infrastructure to Google/Firebase while preserving full backend ownership over user identities, roles, and authorization rules in MySQL.
+  - Verifying tokens against Google's public x509 certificates eliminates the need for backend API keys (`FIREBASE_API_KEY`) or HMAC session secrets (`SESSION_SECRET`).
+  - Passing ID tokens via Bearer headers eliminates cross-origin cookie sharing complexity, `SameSite` quirks, and manual cookie refresh synchronizations. Firebase SDK handles silent background token refresh automatically.
+  - New users authenticating via Google SSO are cleanly detected as `unregistered` and guided through an inline role onboarding flow (Customer vs. Host) with strict backend rejection of self-assigned Admin privileges.
+- **Trade-offs:**
+  - Requires caching Google's public certificates on the backend with appropriate TTL (`Cache-Control`).
+  - Frontend API calls attach the Bearer token dynamically via an `apiFetch` wrapper.

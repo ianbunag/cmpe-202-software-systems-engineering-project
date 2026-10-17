@@ -70,9 +70,9 @@ data "google_firebase_web_app_config" "web_app_config" {
 output "firebase_client_config" {
   description = "Client SDK configuration for the frontend application"
   value = {
-    api_key     = data.google_firebase_web_app_config.web_app_config.api_key
-    auth_domain = data.google_firebase_web_app_config.web_app_config.auth_domain
-    project_id  = data.google_project.current.project_id
-    app_id      = google_firebase_web_app.web_app.app_id
+    apiKey     = data.google_firebase_web_app_config.web_app_config.api_key
+    authDomain = data.google_firebase_web_app_config.web_app_config.auth_domain
+    projectId  = data.google_project.current.project_id
+    appId      = google_firebase_web_app.web_app.app_id
   }
 }

@@ -5,6 +5,7 @@ import CompanyDetailsPage from './company-details-page/index.jsx';
 import LandingPage from './landing-page/index.jsx';
 import RootLayout from './layouts/root-layout.jsx';
 import LoginPage from './login-page/index.jsx';
+import LogoutPage from './logout-page/index.jsx';
 import ExamplesPage from './examples-page/index.jsx';
 import NotFoundPage from './components/not-found-page.jsx';
 import PrivacyPage from './privacy-page/index.jsx';
@@ -14,6 +15,7 @@ export default function AppRouter() {
     return (
         <BrowserRouter>
             <Routes>
+                <Route path="/logout" element={<LogoutPage/>}/>
                 <Route element={<RootLayout/>}>
                     <Route path="/" element={<LandingPage/>}/>
                     <Route path="/login" element={<LoginPage/>}/>
