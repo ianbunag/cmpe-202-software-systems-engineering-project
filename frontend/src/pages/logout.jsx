@@ -5,7 +5,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import useTitle from '../hooks/use-title.js';
-import useAuth from '../login-page/use-auth.js';
+import useAuth from '../hooks/use-auth.js';
 
 export default function LogoutPage() {
     useTitle('Signing Out');

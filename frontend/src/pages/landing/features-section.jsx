@@ -6,9 +6,9 @@ import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import featuresForGuestsImg from "../assets/features-for-guests.jpeg";
-import featuresForHostsImg from "../assets/features-for-hosts.jpeg";
-import featuresVerifiedAndSecureImg from "../assets/features-verified-and-secure.jpeg";
+import featuresForGuestsImg from "../../assets/features-for-guests.jpeg";
+import featuresForHostsImg from "../../assets/features-for-hosts.jpeg";
+import featuresVerifiedAndSecureImg from "../../assets/features-verified-and-secure.jpeg";
 
 export default function FeaturesSection() {
     const features = getFeatureCardsData();

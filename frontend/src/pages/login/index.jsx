@@ -3,8 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Paper from '@mui/material/Paper';
-import useTitle from '../hooks/use-title.js';
-import useAuth from './use-auth.js';
+import useTitle from '../../hooks/use-title.js';
+import useAuth from './../../hooks/use-auth.js';
 import RegistrationForm from './registration-form.jsx';
 import SignInCard from './sign-in-card.jsx';
 

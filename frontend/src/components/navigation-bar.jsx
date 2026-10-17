@@ -7,7 +7,7 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import {Link, useNavigate} from 'react-router';
 import BrandLogo from './brand-logo.jsx';
-import useAuth from '../login-page/use-auth.js';
+import useAuth from '../hooks/use-auth.js';
 
 const ROLE_NAV_LINKS = {
     customer: [

@@ -1,15 +1,15 @@
 import {BrowserRouter, Route, Routes} from 'react-router';
 import GuardedPage from './components/guarded-page.jsx';
 import PlaceholderPage from './components/placeholder-page.jsx';
-import CompanyDetailsPage from './company-details-page/index.jsx';
-import LandingPage from './landing-page/index.jsx';
+import CompanyDetailsPage from './pages/company-details.jsx';
+import LandingPage from './pages/landing/index.jsx';
 import RootLayout from './layouts/root-layout.jsx';
-import LoginPage from './login-page/index.jsx';
-import LogoutPage from './logout-page/index.jsx';
-import ExamplesPage from './examples-page/index.jsx';
+import LoginPage from './pages/login/index.jsx';
+import LogoutPage from './pages/logout.jsx';
+import ExamplesPage from './pages/examples.jsx';
 import NotFoundPage from './components/not-found-page.jsx';
-import PrivacyPage from './privacy-page/index.jsx';
-import TermsPage from './terms-page/index.jsx';
+import PrivacyPage from './pages/privacy.jsx';
+import TermsPage from './pages/terms.jsx';
 
 export default function AppRouter() {
     return (

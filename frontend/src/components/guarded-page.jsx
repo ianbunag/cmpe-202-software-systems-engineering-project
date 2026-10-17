@@ -1,6 +1,6 @@
 import {Navigate, Outlet, useLocation} from 'react-router';
 import NotFoundPage from '../components/not-found-page.jsx';
-import useAuth from '../login-page/use-auth.js';
+import useAuth from '../hooks/use-auth.js';
 
 export default function GuardedPage({allowedRoles = [], children}) {
     const {isAuthenticated, role} = useAuth();
