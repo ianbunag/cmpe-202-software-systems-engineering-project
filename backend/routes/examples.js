@@ -5,11 +5,12 @@ import {sendNotFound} from '../utils/http-responses.js';
 const router = Router();
 
 router.get('/knex', async (req, res) => {
-    const data = await knex('example').first();
+    const result = await knex('app_user').count('user_id as count').first();
+    const count = Number(result?.count ?? 0);
 
     res.json({
         success: true,
-        data: data.value,
+        data: {count},
     });
 });
 
