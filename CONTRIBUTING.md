@@ -61,6 +61,12 @@ npm run dev
 
 App will be available at `http://localhost:3000`.
 
+### 4. Lint code
+
+```bash
+npm run lint
+```
+
 ## Running Backend
 
 Inside the container:
@@ -92,6 +98,12 @@ npm run dev
 ```
 
 API will be available at `http://localhost:3001`.
+
+### 5. Lint code
+
+```bash
+npm run lint
+```
 
 ## Installing JavaScript Packages
 
