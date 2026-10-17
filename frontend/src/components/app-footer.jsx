@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import {useEffect, useState} from 'react';
 import {Link as RouterLink} from 'react-router';
 import BrandLogo from './brand-logo.jsx';
+import {apiFetch} from "../services/api.js";
 
 export default function AppFooter() {
     const year = useCurrentYear();
@@ -89,9 +90,8 @@ function useCurrentYear() {
 
     useEffect(() => {
         const controller = new AbortController();
-        const apiUrl = import.meta.env.VITE_API_BASE_URL || '';
 
-        fetch(`${apiUrl}/utilities/date`, {signal: controller.signal})
+        apiFetch('/utilities/date', {signal: controller.signal})
             .then((res) => {
                 if (!res.ok) {
                     throw new Error(`Failed to fetch date: ${res.status}`);

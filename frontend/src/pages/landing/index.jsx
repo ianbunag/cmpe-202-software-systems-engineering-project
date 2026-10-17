@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box';
-import useTitle from '../hooks/use-title.js';
+import useTitle from '../../hooks/use-title.js';
 import FeaturesSection from './features-section.jsx';
 import HeroSection from './hero-section.jsx';
 

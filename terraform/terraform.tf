@@ -10,5 +10,9 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "~> 5.24"
     }
+    google = {
+      source  = "hashicorp/google-beta"
+      version = ">= 8.7.0"
+    }
   }
 }

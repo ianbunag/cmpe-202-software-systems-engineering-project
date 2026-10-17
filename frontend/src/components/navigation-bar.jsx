@@ -1,11 +1,13 @@
 import AppBar from '@mui/material/AppBar';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Toolbar from '@mui/material/Toolbar';
-import {Link} from 'react-router';
+import Typography from '@mui/material/Typography';
+import {Link, useNavigate} from 'react-router';
 import BrandLogo from './brand-logo.jsx';
-import useAuth from '../login-page/use-auth.js';
+import useAuth from '../hooks/use-auth.js';
 
 const ROLE_NAV_LINKS = {
     customer: [
@@ -84,42 +86,59 @@ function NavigationLinks() {
     );
 }
 
-function getNavLinks(role) {
-    if (role && ROLE_NAV_LINKS[role]) {
-        return ROLE_NAV_LINKS[role];
-    }
-    return GUEST_NAV_LINKS;
-}
-
 function AuthActionButton() {
-    const {isAuthenticated, logout} = useAuth();
+    const {isAuthenticated, user} = useAuth();
+    const navigate = useNavigate();
 
     function handleLogout() {
-        logout();
-        if (window.location.pathname === '/') {
-            window.location.reload();
-        } else {
-            window.location.href = '/';
-        }
+        navigate('/logout');
     }
 
     if (isAuthenticated) {
         return (
-            <Button
-                variant="outlined"
-                color="inherit"
-                size="medium"
-                aria-label="Logout"
-                onClick={handleLogout}
-                sx={{
-                    textTransform: 'none',
-                    fontWeight: 600,
-                    borderRadius: 2,
-                    px: 2.5,
-                }}
-            >
-                Logout
-            </Button>
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5}}>
+                <Avatar
+                    alt={user?.name || 'User'}
+                    src={user?.photoURL || undefined}
+                    sx={{
+                        width: 34,
+                        height: 34,
+                        fontSize: '0.875rem',
+                        fontWeight: 700,
+                        bgcolor: 'primary.main',
+                        color: 'primary.contrastText',
+                    }}
+                >
+                    {getInitials(user?.name)}
+                </Avatar>
+                {user?.name && (
+                    <Typography
+                        variant="body2"
+                        sx={{
+                            fontWeight: 600,
+                            color: 'text.secondary',
+                            display: {xs: 'none', sm: 'block'},
+                        }}
+                    >
+                        Hi, {user.name}
+                    </Typography>
+                )}
+                <Button
+                    variant="outlined"
+                    color="inherit"
+                    size="medium"
+                    aria-label="Logout"
+                    onClick={handleLogout}
+                    sx={{
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        borderRadius: 2,
+                        px: 2,
+                    }}
+                >
+                    Logout
+                </Button>
+            </Box>
         );
     }
 
@@ -141,4 +160,22 @@ function AuthActionButton() {
             Sign In
         </Button>
     );
+}
+
+function getNavLinks(role) {
+    if (role && ROLE_NAV_LINKS[role]) {
+        return ROLE_NAV_LINKS[role];
+    }
+    return GUEST_NAV_LINKS;
+}
+
+function getInitials(name) {
+    if (!name || typeof name !== 'string') {
+        return 'U';
+    }
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+        return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
 }

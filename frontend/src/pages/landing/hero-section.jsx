@@ -5,8 +5,8 @@ import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import {Link} from 'react-router';
-import heroImg from '../assets/hero.jpeg';
-import useAuth from '../login-page/use-auth.js';
+import heroImg from '../../assets/hero.jpeg';
+import useAuth from '../../hooks/use-auth.js';
 
 export default function HeroSection() {
     return (

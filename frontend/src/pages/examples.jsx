@@ -3,6 +3,7 @@ import LoadingWrapper from '../components/loading-wrapper.jsx';
 import ErrorPage from '../components/error-page.jsx';
 import useTitle from '../hooks/use-title.js';
 import NotFoundPage from '../components/not-found-page.jsx';
+import {apiFetch} from "../services/api.js";
 
 export default function NotFoundExamplePage() {
     useTitle('Not Found Example');
@@ -14,9 +15,8 @@ export default function NotFoundExamplePage() {
 
     useEffect(() => {
         let isMounted = true;
-        const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '';
 
-        fetch(`${apiBaseUrl}/examples/not-found`)
+        apiFetch('/examples/not-found')
             .then((response) => {
                 if (!isMounted) {
                     return;

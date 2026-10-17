@@ -11,8 +11,7 @@
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md)
-
+See [CONTRIBUTING.md](./CONTRIBUTING.md) and [INFRASTRUCTURE.md](INFRASTRUCTURE.md)
 ## Documentation
 
 - [Project Specification](docs/PROJECT_SPEC.md)
