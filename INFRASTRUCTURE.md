@@ -13,10 +13,15 @@ This document outlines the manual setup steps, prerequisites, and external confi
 
 #### A. Configure the OAuth Consent Screen (If not already set up)
 1. Click **OAuth consent screen** in the left sidebar.
-2. Fill in the required fields:
-   1. Use a Google Group for user support email.
-   2. Select **External** user type.
-3. Click **Save and Continue**.
+2. Select **External** user type.
+3. Fill in the required App Information & Branding fields:
+   * **App name**: `BAYJbnb`
+   * **User support email**: Use a Google Group for user support email.
+   * **App logo**: Upload [`docs/backup/logo-google-auth.png`](docs/backup/logo-google-auth.png).
+   * **Application home page**: `https://bayjbnb.<root_domain>`
+   * **Application privacy policy link**: `https://bayjbnb.<root_domain>/privacy`
+   * **Application terms of service link**: `https://bayjbnb.<root_domain>/terms`
+4. Click **Save and Continue**.
 
 #### B. Create OAuth 2.0 Web Client Credentials
 1. Back on the **Credentials** page, click **+ CREATE CREDENTIALS** > **OAuth client ID**.
