@@ -22,7 +22,7 @@ This document tracks UI wireframes and key features for each screen.
 
 ## Sign In Page
 
-<!-- @TODO: Add visual wireframe diagram/image -->
+![Sign in page](wireframes/sign-in-page.png)
 
 ### Key Features
 
@@ -38,7 +38,7 @@ This document tracks UI wireframes and key features for each screen.
 
 ## Unified Registration Page
 
-<!-- @TODO: Add visual wireframe diagram/image -->
+![Sign up page](wireframes/sign-up-page.png)
 
 ### Key Features
 

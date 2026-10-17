@@ -298,7 +298,7 @@ export default function SignInCard({
                         ) : isSignUp ? (
                             'Create Account'
                         ) : (
-                            'Sign In with Email'
+                            'Sign in with Email'
                         )}
                     </Button>
 
@@ -313,8 +313,8 @@ export default function SignInCard({
                             sx={{ textTransform: 'none', color: 'text.secondary' }}
                         >
                             {isSignUp
-                                ? 'Already have an account? Sign In'
-                                : "Don't have an account? Sign Up"}
+                                ? 'Already have an account? Sign in'
+                                : "Don't have an account? Sign up"}
                         </Button>
                     </Box>
                 </Stack>
