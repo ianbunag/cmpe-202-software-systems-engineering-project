@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -10,24 +11,146 @@ import Typography from '@mui/material/Typography';
 import GoogleIcon from './google-icon.jsx';
 
 export default function SignInCard({
-                                       isSignUp,
-                                       onToggleSignUp,
-                                       email,
-                                       setEmail,
-                                       password,
-                                       setPassword,
-                                       name,
-                                       setName,
-                                       signupRole,
-                                       setSignupRole,
-                                       loading,
-                                       error,
-                                       onGoogleLogin,
-                                       onEmailAuth,
-                                   }) {
+    isSignUp,
+    onToggleSignUp,
+    email,
+    setEmail,
+    password,
+    setPassword,
+    name,
+    setName,
+    signupRole,
+    setSignupRole,
+    loading,
+    error,
+    onGoogleLogin,
+    onEmailAuth,
+    onSendPasswordReset,
+    onClearError,
+}) {
+    const [isForgotPassword, setIsForgotPassword] = useState(false);
+    const [resetEmailSent, setResetEmailSent] = useState(false);
+
+    async function handleResetPasswordSubmit(e) {
+        e.preventDefault();
+        onClearError?.();
+
+        try {
+            await onSendPasswordReset(email);
+            setResetEmailSent(true);
+        } catch {
+            // Error managed in useAuth state
+        }
+    }
+
+    if (isForgotPassword) {
+        return (
+            <Box>
+                <Box sx={{ textAlign: 'center', mb: 3.5 }}>
+                    <Typography
+                        variant="overline"
+                        sx={{
+                            color: 'primary.main',
+                            fontWeight: 700,
+                            letterSpacing: 1.5,
+                        }}
+                    >
+                        ACCOUNT RECOVERY
+                    </Typography>
+                    <Typography variant="h4" component="h1" sx={{ fontWeight: 800, mt: 0.5, mb: 1 }}>
+                        Reset Password
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                        Enter your email address and we will send you a link to reset your password.
+                    </Typography>
+                </Box>
+
+                {error && (
+                    <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
+                        {error}
+                    </Alert>
+                )}
+
+                {resetEmailSent ? (
+                    <Stack spacing={3}>
+                        <Alert severity="success" sx={{ borderRadius: 2 }}>
+                            A password reset link has been sent to <strong>{email}</strong>. Please check your inbox.
+                        </Alert>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            size="large"
+                            fullWidth
+                            onClick={() => {
+                                setIsForgotPassword(false);
+                                setResetEmailSent(false);
+                                onClearError?.();
+                            }}
+                            sx={{
+                                py: 1.3,
+                                fontWeight: 700,
+                                borderRadius: 2.5,
+                                textTransform: 'none',
+                                fontSize: '1rem',
+                            }}
+                        >
+                            Back to Sign In
+                        </Button>
+                    </Stack>
+                ) : (
+                    <Box component="form" onSubmit={handleResetPasswordSubmit}>
+                        <Stack spacing={2.5}>
+                            <TextField
+                                label="Email Address"
+                                type="email"
+                                variant="outlined"
+                                fullWidth
+                                required
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                placeholder="you@example.com"
+                                disabled={loading}
+                            />
+                            <Button
+                                type="submit"
+                                variant="contained"
+                                color="primary"
+                                size="large"
+                                fullWidth
+                                disabled={loading}
+                                sx={{
+                                    py: 1.3,
+                                    fontWeight: 700,
+                                    borderRadius: 2.5,
+                                    textTransform: 'none',
+                                    fontSize: '1rem',
+                                }}
+                            >
+                                {loading ? <CircularProgress size={22} color="inherit" /> : 'Send Reset Link'}
+                            </Button>
+                            <Box sx={{ textAlign: 'center', pt: 1 }}>
+                                <Button
+                                    variant="text"
+                                    size="small"
+                                    onClick={() => {
+                                        setIsForgotPassword(false);
+                                        onClearError?.();
+                                    }}
+                                    sx={{ textTransform: 'none', color: 'text.secondary' }}
+                                >
+                                    Cancel and Back to Sign In
+                                </Button>
+                            </Box>
+                        </Stack>
+                    </Box>
+                )}
+            </Box>
+        );
+    }
+
     return (
         <Box>
-            <Box sx={{textAlign: 'center', mb: 3.5}}>
+            <Box sx={{ textAlign: 'center', mb: 3.5 }}>
                 <Typography
                     variant="overline"
                     sx={{
@@ -38,7 +161,7 @@ export default function SignInCard({
                 >
                     {isSignUp ? 'JOIN BAYJBNB' : 'SECURE ACCESS'}
                 </Typography>
-                <Typography variant="h4" component="h1" sx={{fontWeight: 800, mt: 0.5, mb: 1}}>
+                <Typography variant="h4" component="h1" sx={{ fontWeight: 800, mt: 0.5, mb: 1 }}>
                     {isSignUp ? 'Create an Account' : 'Sign In to BAYJbnb'}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
@@ -49,7 +172,7 @@ export default function SignInCard({
             </Box>
 
             {error && (
-                <Alert severity="error" sx={{mb: 3, borderRadius: 2}}>
+                <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
                     {error}
                 </Alert>
             )}
@@ -61,7 +184,7 @@ export default function SignInCard({
                 fullWidth
                 disabled={loading}
                 onClick={onGoogleLogin}
-                startIcon={loading ? null : <GoogleIcon/>}
+                startIcon={loading ? null : <GoogleIcon />}
                 sx={{
                     py: 1.3,
                     borderColor: '#DADCE0',
@@ -77,11 +200,11 @@ export default function SignInCard({
                     },
                 }}
             >
-                {loading ? <CircularProgress size={22} color="inherit"/> : 'Sign in with Google'}
+                {loading ? <CircularProgress size={22} color="inherit" /> : 'Sign in with Google'}
             </Button>
 
-            <Divider sx={{my: 3}}>
-                <Typography variant="caption" color="text.secondary" sx={{px: 1, fontWeight: 500}}>
+            <Divider sx={{ my: 3 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ px: 1, fontWeight: 500 }}>
                     OR
                 </Typography>
             </Divider>
@@ -137,6 +260,23 @@ export default function SignInCard({
                         disabled={loading}
                     />
 
+                    {!isSignUp && (
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1 }}>
+                            <Button
+                                variant="text"
+                                size="small"
+                                onClick={() => {
+                                    setIsForgotPassword(true);
+                                    setResetEmailSent(false);
+                                    onClearError?.();
+                                }}
+                                sx={{ textTransform: 'none', fontSize: '0.8125rem', color: 'text.secondary' }}
+                            >
+                                Forgot password?
+                            </Button>
+                        </Box>
+                    )}
+
                     <Button
                         type="submit"
                         variant="contained"
@@ -154,7 +294,7 @@ export default function SignInCard({
                         }}
                     >
                         {loading ? (
-                            <CircularProgress size={22} color="inherit"/>
+                            <CircularProgress size={22} color="inherit" />
                         ) : isSignUp ? (
                             'Create Account'
                         ) : (
@@ -162,12 +302,15 @@ export default function SignInCard({
                         )}
                     </Button>
 
-                    <Box sx={{textAlign: 'center', pt: 1}}>
+                    <Box sx={{ textAlign: 'center', pt: 1 }}>
                         <Button
                             variant="text"
                             size="small"
-                            onClick={onToggleSignUp}
-                            sx={{textTransform: 'none', color: 'text.secondary'}}
+                            onClick={() => {
+                                setIsForgotPassword(false);
+                                onToggleSignUp();
+                            }}
+                            sx={{ textTransform: 'none', color: 'text.secondary' }}
                         >
                             {isSignUp
                                 ? 'Already have an account? Sign In'

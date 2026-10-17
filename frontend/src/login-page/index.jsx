@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Paper from '@mui/material/Paper';
@@ -11,6 +11,9 @@ import SignInCard from './sign-in-card.jsx';
 export default function LoginPage() {
     useTitle('Sign In');
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const redirectParam = searchParams.get('redirect');
+
     const {
         role,
         user,
@@ -21,6 +24,7 @@ export default function LoginPage() {
         loginWithEmail,
         registerWithEmail,
         completeRegistration,
+        sendPasswordReset,
         clearError,
     } = useAuth();
 
@@ -32,16 +36,16 @@ export default function LoginPage() {
 
     useEffect(() => {
         if (isAuthenticated && role && role !== 'unregistered') {
-            navigate(getDestination(role), { replace: true });
+            navigate(getDestination(role, redirectParam), { replace: true });
         }
-    }, [isAuthenticated, role, navigate]);
+    }, [isAuthenticated, role, redirectParam, navigate]);
 
     async function handleGoogleLogin() {
         clearError();
         try {
             const res = await loginWithGoogle();
             if (res?.role && res.role !== 'unregistered') {
-                navigate(getDestination(res.role), { replace: true });
+                navigate(getDestination(res.role, redirectParam), { replace: true });
             }
         } catch {
             // Handled in useAuth state
@@ -56,12 +60,12 @@ export default function LoginPage() {
             if (isSignUp) {
                 const res = await registerWithEmail(email, password, name, signupRole);
                 if (res?.role) {
-                    navigate(getDestination(res.role), { replace: true });
+                    navigate(getDestination(res.role, redirectParam), { replace: true });
                 }
             } else {
                 const res = await loginWithEmail(email, password);
                 if (res?.role && res.role !== 'unregistered') {
-                    navigate(getDestination(res.role), { replace: true });
+                    navigate(getDestination(res.role, redirectParam), { replace: true });
                 }
             }
         } catch {
@@ -74,7 +78,7 @@ export default function LoginPage() {
         try {
             const res = await completeRegistration(selectedRole, confirmedName);
             if (res?.role) {
-                navigate(getDestination(res.role), { replace: true });
+                navigate(getDestination(res.role, redirectParam), { replace: true });
             }
         } catch {
             // Handled in useAuth state
@@ -129,6 +133,8 @@ export default function LoginPage() {
                             error={error}
                             onGoogleLogin={handleGoogleLogin}
                             onEmailAuth={handleEmailAuth}
+                            onSendPasswordReset={sendPasswordReset}
+                            onClearError={clearError}
                         />
                     )}
                 </Paper>
@@ -137,7 +143,10 @@ export default function LoginPage() {
     );
 }
 
-function getDestination(role) {
+function getDestination(role, redirectParam) {
+    if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+        return redirectParam;
+    }
     if (role === 'host') return '/host';
     if (role === 'admin') return '/admin';
     if (role === 'customer') return '/rentals';

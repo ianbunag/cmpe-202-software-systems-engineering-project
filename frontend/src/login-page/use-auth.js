@@ -7,6 +7,7 @@ import {
     createUserWithEmailAndPassword,
     signOut,
     onIdTokenChanged,
+    sendPasswordResetEmail,
 } from '../services/firebase.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
@@ -30,6 +31,7 @@ export default function useAuth() {
         loginWithEmail,
         registerWithEmail,
         completeRegistration,
+        sendPasswordReset,
         logout,
         clearError,
     };
@@ -199,6 +201,26 @@ async function completeRegistration(selectedRole, confirmedName) {
         });
 
         return {role: registered.role};
+    } catch (err) {
+        const friendlyMessage = mapAuthError(err);
+        updateState({loading: false, error: friendlyMessage});
+        throw new Error(friendlyMessage, {cause: err});
+    }
+}
+
+async function sendPasswordReset(email) {
+    if (!email || !email.trim()) {
+        const message = 'Please enter your email address.';
+        updateState({error: message});
+        throw new Error(message);
+    }
+
+    updateState({loading: true, error: null});
+
+    try {
+        await sendPasswordResetEmail(auth, email.trim());
+        updateState({loading: false, error: null});
+        return {success: true};
     } catch (err) {
         const friendlyMessage = mapAuthError(err);
         updateState({loading: false, error: friendlyMessage});

@@ -7,6 +7,7 @@ import {
     createUserWithEmailAndPassword,
     signOut,
     onIdTokenChanged,
+    sendPasswordResetEmail,
 } from 'firebase/auth';
 import config from '../firebase-config.json';
 
@@ -33,4 +34,5 @@ export {
     createUserWithEmailAndPassword,
     signOut,
     onIdTokenChanged,
+    sendPasswordResetEmail,
 };
