@@ -47,16 +47,41 @@ router.post('/register', async (req, res) => {
             });
         }
 
-        const existingUser = await knex('app_user').where({firebase_uid: verified.uid}).first();
+        const existingUser = await knex('app_user')
+            .where({firebase_uid: verified.uid})
+            .orWhere({email: verified.email})
+            .first();
 
         if (existingUser) {
+            if (existingUser.firebase_uid === verified.uid) {
+                return res.json({
+                    success: true,
+                    role: existingUser.user_type,
+                    name: existingUser.name,
+                    email: existingUser.email,
+                    userId: existingUser.user_id,
+                    firebaseUid: existingUser.firebase_uid,
+                });
+            }
+
+            const updatedRole = existingUser.user_type === 'admin' ? 'admin' : userType;
+            const updatedName = (name || verified.name || existingUser.name).trim();
+
+            await knex('app_user')
+                .where({user_id: existingUser.user_id})
+                .update({
+                    firebase_uid: verified.uid,
+                    name: updatedName,
+                    user_type: updatedRole,
+                });
+
             return res.json({
                 success: true,
-                role: existingUser.user_type,
-                name: existingUser.name,
+                role: updatedRole,
+                name: updatedName,
                 email: existingUser.email,
                 userId: existingUser.user_id,
-                firebaseUid: existingUser.firebase_uid,
+                firebaseUid: verified.uid,
             });
         }
 
