@@ -9,6 +9,7 @@ on:
 jobs:
   trufflehog:
     name: TruffleHog
+    if: github.repository_owner == 'ianbunag'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
