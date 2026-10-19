@@ -4,8 +4,13 @@ This section serves as a guide of the core entities and attributes derived from 
 
 ## User
 - ID
+- Firebase UID
+    Unique identity from Firebase Authentication
 - Name
+- Email
+    Unique account email
 - Type (customer, host, or admin)
+- Created at
 
 ## Listing
 - ID
@@ -42,6 +47,8 @@ This section serves as a guide of the core entities and attributes derived from 
 - Approved on
     Timestamp or Null
 - Deleted on (Soft delete property to maintain reference with other entities such as booking)
+- Created at
+- Updated at
 
 ## Address
 - Street address
@@ -58,8 +65,35 @@ This section serves as a guide of the core entities and attributes derived from 
 
 ### Derived fields
 - Cost rating (Derived from cost)
-- Available booking times (Derived from active bookings)
+- Available booking times (Resolved from the listing availability schedule and active bookings)
 - Number of times booked (Derived from past bookings)
+
+## Listing availability
+- ID
+- Listing
+    Parent listing ID
+- Schedule type
+    Weekly default or date-specific override
+- Day of week
+    `0` through `6` for weekly schedules; Null for date overrides
+- Availability date
+    Specific calendar date for an override; Null for weekly schedules
+- Start time
+- End time
+- Is available
+    False represents a host-blocked interval
+- Created at
+- Updated at
+
+## Listing photo
+- ID
+- Listing
+- Original filename
+- MIME type
+- Photo data
+- Display order
+- Uploaded on
+- Updated on
 
 ## Booking
 - ID
