@@ -29,6 +29,9 @@ CREATE TABLE listing (
     approved_on TIMESTAMP NULL,
     deleted_on TIMESTAMP NULL,
 
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
     CONSTRAINT fk_listing_host
         FOREIGN KEY (host_id)
         REFERENCES app_user(user_id),
