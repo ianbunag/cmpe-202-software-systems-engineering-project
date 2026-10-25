@@ -5,6 +5,7 @@ CREATE TABLE listing (
 
     name VARCHAR(200) NOT NULL,
     description TEXT NOT NULL,
+    amenities TEXT NULL,
 
     street_address VARCHAR(250) NOT NULL,
     city VARCHAR(100) NOT NULL,

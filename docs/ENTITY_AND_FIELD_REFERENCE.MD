@@ -39,9 +39,9 @@ This section serves as a guide of the core entities and attributes derived from 
 - Photos
     Photo files
 - Amenities
-    Maybe we have a list, and this is flags? Simplest is just text
+    Optional plain text stored in `listing.amenities` (TEXT)
 - Cost
-    Text
+    Integer cents stored in `listing.cost_cents`; the form accepts USD per night
 - Number of guests
     Max number of guests, booking should contain number included for that booking
 - Approved on

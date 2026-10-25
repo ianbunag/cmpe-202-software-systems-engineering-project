@@ -17,6 +17,7 @@ const ROLE_NAV_LINKS = {
     host: [
         {label: 'Dashboard', to: '/host'},
         {label: 'Listings', to: '/listings'},
+        {label: 'New Listing', to: '/listings/new'},
     ],
     admin: [
         {label: 'Dashboard', to: '/admin'},
@@ -55,8 +56,8 @@ export default function NavigationBar() {
 }
 
 function NavigationLinks() {
-    const {role} = useAuth();
-    const links = getNavLinks(role);
+    const {role, isAuthenticated} = useAuth();
+    const links = getNavLinks(isAuthenticated ? role : null);
 
     return (
         <Box component="nav" sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>

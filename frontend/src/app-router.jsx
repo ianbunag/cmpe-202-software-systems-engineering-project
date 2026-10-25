@@ -10,6 +10,7 @@ import ExamplesPage from './pages/examples.jsx';
 import NotFoundPage from './components/not-found-page.jsx';
 import PrivacyPage from './pages/privacy.jsx';
 import TermsPage from './pages/terms.jsx';
+import NewListingPage from './pages/listings/new.jsx';
 
 export default function AppRouter() {
     return (
@@ -71,6 +72,14 @@ export default function AppRouter() {
                                     heading="My Listings"
                                     message="Manage your property listings."
                                 />
+                            </GuardedPage>
+                        }
+                    />
+                    <Route
+                        path="/listings/new"
+                        element={
+                            <GuardedPage allowedRoles={['host']}>
+                                <NewListingPage/>
                             </GuardedPage>
                         }
                     />
