@@ -40,4 +40,28 @@ Bookings continue to reference `listing` and `app_user`. A listing is soft-delet
 | Add/update booking times | Insert, update, or remove `listing_availability` rows. |
 | Add/update photos | Insert or update `listing_photo` rows; deleting a listing cascades to its photos and availability rows. |
 
-The SQL definitions live in `docs/database/`. They are schema documentation/manual setup scripts; the repository does not currently contain migrations or seed data.
+The fresh-install SQL definitions live in `docs/database/`. Incremental changes for existing databases live in `docs/database/migrations/`. These are manual setup scripts; seed data is not currently provided.
+
+## New listing form and schema compatibility
+
+The host-only `/listings/new` page collects and validates the following data. Its **Check details** action validates the form locally; listing creation and upload endpoints are not implemented yet, so the page does not save data.
+
+| Form input | Database mapping and validation |
+| --- | --- |
+| Property name | `listing.name`: required, up to 200 characters. |
+| Description | `listing.description`: required, up to 65,535 UTF-8 bytes (`TEXT`). |
+| Amenities | `listing.amenities`: optional plain text, up to 65,535 UTF-8 bytes. |
+| Cost per night (USD) | Decimal input converts exactly to non-negative integer `cost_cents`; amounts must be representable as safe JSON integers. |
+| Maximum guests | `listing.max_guests`: positive integer within MySQL `INT UNSIGNED`. |
+| Contact phone / email | `phone_number` is required, up to 30 characters and 7–15 digits; `email` is optional, validly formatted and up to 255 characters. |
+| Operating hours | Nullable `operating_hours_start` / `operating_hours_end`; both must be provided together with start before end. |
+| Check-in / check-out | Required `check_in_time` / `check_out_time`; local `HH:mm` inputs become SQL `HH:mm:ss`. No same-day ordering is imposed between check-in and check-out. |
+| Street / city / state / ZIP | Required `street_address` / `city` / `state` / `zip_code`, limited to 250 / 100 / 100 / 20 characters. The form currently accepts US ZIP and ZIP+4 codes. |
+| Google location metadata | Nullable `latitude`, `longitude` and `place_id`; coordinate bounds are checked and values rounded to six decimal places for `DECIMAL(9,6)`. Place ID is limited to 255 characters. |
+| Photos | Optional files for child `listing_photo` rows; JPEG, PNG, or WebP, at most 10 files and 5 MB each. Filename is limited to 255 characters. Upload metadata uses `original_filename`, `mime_type`, and positive `display_order`; the eventual upload endpoint must write the binary bytes to `photo_data`. No photo URL is stored in a BLOB field. |
+
+`listing.amenities` is added to the fresh-install schema. Existing databases can apply `docs/database/migrations/20261025_add_listing_amenities.sql` **once**. The migration is additive and is not applied automatically by the application. No live database was changed as part of implementing the form.
+
+Google address search is optional: configure `VITE_GOOGLE_MAPS_API_KEY` with Maps JavaScript API and Places API (New) enabled, then restart the frontend. The street-address input uses the [Google Autocomplete Data API](https://developers.google.com/maps/documentation/javascript/place-autocomplete-data) with a MUI suggestion dropdown. Google script loading and suggestion requests start only after **1,000 milliseconds without input changes**. Every edit resets the timer, clearing the input cancels it, and stale responses cannot overwrite more recent input. Session tokens are reused for suggestions until a selection, then renewed for the next search. Selecting a suggestion fetches its address components, city, state, ZIP, coordinates, and Place ID and fills the corresponding fields. Place details are fetched only on explicit selection, not while typing. Manual entry works without a key and if address search fails. Manually editing any address field clears stale map metadata. Both modern `Place` and legacy `PlaceResult` address shapes are supported by the address adapter.
+
+The server must revalidate submitted values, verify image bytes, enforce ownership from the authenticated host, and persist listing and photo records in a transaction when the creation API is implemented. The frontend never supplies `host_id`, approval state, or deletion state.
