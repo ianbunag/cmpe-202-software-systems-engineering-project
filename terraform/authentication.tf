@@ -34,6 +34,12 @@ resource "google_identity_platform_config" "auth" {
     "${data.google_project.current.project_id}.firebaseapp.com"
   ]
 
+  lifecycle {
+    ignore_changes = [
+      sign_in[0].phone_number,
+    ]
+  }
+
   depends_on = [
     google_project_service.identity_toolkit,
     google_firebase_project.default
