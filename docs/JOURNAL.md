@@ -83,6 +83,11 @@ For Sprint 3 (10/12–10/25), the team committed to 51 story points focused on c
 
 ### Daily Scrum #1
 
+- **Alex**: Has been working on other projects.
+- **Bryce**: Started working on the rentals page and still needs to merge in the customer schema pull request. No blockers.
+- **Yinlong**: Finished adding the host database schema and completed listing-related database functionalities by adding the listing availability table and multiple data validations for listings. Currently working on frontend code reviews. No blockers.
+- **John**: Finished implementing login and signup functionalities. No blockers.
+
 ### Daily Scrum #2
 
 ## Sprint #4 (10/26-11/08)
