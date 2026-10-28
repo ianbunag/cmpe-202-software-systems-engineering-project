@@ -90,6 +90,11 @@ For Sprint 3 (10/12–10/25), the team committed to 51 story points focused on c
 
 ### Daily Scrum #2
 
+- **Alex**: Made progress on his ticket, but had limited availability and will need to roll the ticket over into the next sprint. No blockers.
+- **Bryce**: Made limited progress on his ticket due to time spent on other projects, and will roll the ticket over into the next sprint. No blockers.
+- **Yinlong**: Implemented the frontend Create Listing page (without backend API data submission), including comprehensive field validation and Google Maps API address autocomplete. In the database, added an optional Amenities column to the listings table. No blockers.
+- **John**: Focused on other projects this week and will work on infrastructure tickets next sprint. No blockers.
+
 ## Sprint #4 (10/26-11/08)
 
 ### Sprint Planning
