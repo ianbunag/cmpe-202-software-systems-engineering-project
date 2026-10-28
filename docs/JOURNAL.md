@@ -79,11 +79,21 @@ For Sprint 2 (09/28–10/11), the team committed to 20 newly pulled story points
 
 ### Sprint Planning
 
-For Sprint 3 (10/12–10/25), the team committed to 50 story points focused on core feature development across the Authentication, Customer, Host, and Admin domains. Priorities for this sprint include implementing user authentication via Google SSO, a unified post-login registration screen, and role-based access control middlewares. In parallel, customer feature efforts focus on building the rentals search page and listing details view, host efforts center on finalizing the host database schema and implementing the listing creation page, and admin efforts focus on delivering the admin analytics dashboard and approvals queue.
+For Sprint 3 (10/12–10/25), the team committed to 51 story points focused on core feature development across the Authentication, Customer, Host, and Admin domains. Priorities for this sprint include implementing user authentication via Google SSO, a unified post-login registration screen, and role-based access control middlewares. In parallel, customer feature efforts focus on building the rentals search page and listing details view, host efforts center on finalizing the host database schema and implementing the listing creation page, and admin efforts focus on delivering the admin analytics dashboard and approvals queue.
 
 ### Daily Scrum #1
 
+- **Alex**: Has been working on other projects.
+- **Bryce**: Started working on the rentals page and still needs to merge in the customer schema pull request. No blockers.
+- **Yinlong**: Finished adding the host database schema and completed listing-related database functionalities by adding the listing availability table and multiple data validations for listings. Currently working on frontend code reviews. No blockers.
+- **John**: Finished implementing login and signup functionalities. No blockers.
+
 ### Daily Scrum #2
+
+- **Alex**: Made progress on his ticket, but had limited availability and will need to roll the ticket over into the next sprint. No blockers.
+- **Bryce**: Made limited progress on his ticket due to time spent on other projects, and will roll the ticket over into the next sprint. No blockers.
+- **Yinlong**: Implemented the frontend Create Listing page (without backend API data submission), including comprehensive field validation and Google Maps API address autocomplete. In the database, added an optional Amenities column to the listings table. No blockers.
+- **John**: Focused on other projects this week and will work on infrastructure tickets next sprint. No blockers.
 
 ## Sprint #4 (10/26-11/08)
 
