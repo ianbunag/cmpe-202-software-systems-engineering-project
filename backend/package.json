@@ -8,6 +8,7 @@
     "dev": "node --watch --env-file=.env index.js",
     "lint": "eslint .",
     "db:migrate": "node --env-file=.env ./node_modules/knex/bin/cli.js migrate:up",
+    "db:migrate:all": "node --env-file=.env ./node_modules/knex/bin/cli.js migrate:latest",
     "db:rollback": "node --env-file=.env ./node_modules/knex/bin/cli.js migrate:down",
     "db:new-migration": "knex migrate:make"
   },

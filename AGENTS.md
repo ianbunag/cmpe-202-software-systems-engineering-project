@@ -5,6 +5,11 @@
 - Check `backend/package.json` and `frontend/package.json` to determine the tools and libraries used for this project.
 - React Router: Follow the **declarative mode** of React Router (e.g., `<BrowserRouter>`, `<Routes>`, `<Route>`, `<Outlet />`), nesting route structures and using layout wrappers. Do not use data router APIs (`createBrowserRouter`) unless explicitly instructed.
 - Prefer a functional component approach using pure functions, immutability, and stateless presentation where possible.
+- **Database Migrations & Schema**:
+  - Migrations are located in `backend/migrations/` and configured via `backend/knexfile.js`.
+  - Migration files use raw SQL queries via `await knex.raw(...)` for `up` and `down` methods.
+  - To scaffold a new migration file, run `npm run db:new-migration -- <name>` in `backend/` (uses `backend/migration.stub.js`).
+  - Do not run migrations automatically without explicit user instruction. Commands are `npm run db:migrate` (single step), `npm run db:migrate:all` (all pending), `npm run db:rollback` (single rollback), and `npm run db:rollback:all` (full rollback).
 
 ## GitHub MCP Server Scrum Management & Project Tracking
 
