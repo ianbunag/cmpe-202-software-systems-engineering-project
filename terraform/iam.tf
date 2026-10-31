@@ -234,13 +234,16 @@ resource "aws_iam_role" "staging_ec2" {
 
 data "aws_iam_policy_document" "staging_ec2_secrets" {
   statement {
-    sid    = "AllowReadStagingEnvSecret"
+    sid    = "AllowReadStagingSecrets"
     effect = "Allow"
     actions = [
       "secretsmanager:GetSecretValue",
       "secretsmanager:DescribeSecret"
     ]
-    resources = [aws_secretsmanager_secret.staging_env.arn]
+    resources = [
+      aws_secretsmanager_secret.staging_env.arn,
+      aws_secretsmanager_secret.staging_deployer_key.arn
+    ]
   }
 }
 

@@ -3,6 +3,8 @@ provider "aws" {
   region = "us-east-1"
 }
 
+data "aws_region" "current" {}
+
 data "aws_ec2_managed_prefix_list" "cloudfront" {
   name = "com.amazonaws.global.cloudfront.origin-facing"
 }
@@ -34,15 +36,34 @@ resource "tls_private_key" "deployer" {
 }
 
 resource "github_actions_secret" "staging_ssh_key" {
-  repository      = local.github_repository_name
-  secret_name     = "STAGING_SSH_KEY"
-  plaintext_value = tls_private_key.deployer.private_key_openssh
+  repository  = local.github_repository_name
+  secret_name = "STAGING_SSH_KEY"
+  value       = tls_private_key.deployer.private_key_openssh
+}
+
+resource "github_repository_deploy_key" "staging" {
+  title      = "Staging EC2 Deploy Key"
+  repository = local.github_repository_name
+  key        = tls_private_key.deployer.public_key_openssh
+  read_only  = true
 }
 
 resource "github_actions_secret" "staging_host" {
-  repository      = local.github_repository_name
-  secret_name     = "STAGING_HOST"
-  plaintext_value = aws_instance.staging.public_ip
+  repository  = local.github_repository_name
+  secret_name = "STAGING_HOST"
+  value       = aws_instance.staging.public_ip
+}
+
+resource "github_actions_secret" "staging_frontend_env" {
+  repository  = local.github_repository_name
+  secret_name = "STAGING_FRONTEND_ENV"
+  value       = <<-EOT
+VITE_API_BASE_URL=https://${local.staging_backend_domain}
+VITE_APP_NAME=BAYJbnb
+VITE_COMPANY_NAME=BAYJ, Inc.
+VITE_CONTACT_EMAIL=contact.bayjbnb@ianbunag.dev
+VITE_PRIVACY_EMAIL=privacy.bayjbnb@ianbunag.dev
+EOT
 }
 
 resource "random_password" "staging_db_root_password" {
@@ -60,16 +81,30 @@ resource "aws_secretsmanager_secret" "staging_env" {
 }
 
 resource "aws_secretsmanager_secret_version" "staging_env" {
-  secret_id = aws_secretsmanager_secret.staging_env.id
-  secret_string = jsonencode({
-    DB_HOST              = "mysql"
-    DB_PORT              = "3306"
-    DB_NAME              = "cmpe202"
-    DB_USER              = "root"
-    DB_PASS              = random_password.staging_db_root_password.result
-    CORS_ALLOWED_ORIGINS = "https://${local.staging_domain}"
-    FIREBASE_PROJECT_ID  = data.google_project.current.project_id
-  })
+  secret_id     = aws_secretsmanager_secret.staging_env.id
+  secret_string = <<-EOT
+DB_HOST=mysql
+DB_PORT=3306
+DB_NAME=cmpe202
+DB_USER=root
+DB_PASS=${random_password.staging_db_root_password.result}
+CORS_ALLOWED_ORIGINS=https://${local.staging_domain}
+FIREBASE_PROJECT_ID=${data.google_project.current.project_id}
+EOT
+}
+
+resource "aws_secretsmanager_secret" "staging_deployer_key" {
+  name                    = local.staging_deployer_secret_name
+  recovery_window_in_days = 0
+
+  tags = {
+    Environment = "staging"
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "staging_deployer_key" {
+  secret_id     = aws_secretsmanager_secret.staging_deployer_key.id
+  secret_string = tls_private_key.deployer.private_key_openssh
 }
 
 resource "aws_security_group" "staging" {
@@ -121,9 +156,15 @@ resource "aws_instance" "staging" {
   }
 
   user_data = templatefile("${path.module}/scripts/startup.sh", {
-    DEPLOYER_PUBLIC_KEY = tls_private_key.deployer.public_key_openssh
-    GIT_REPOSITORY      = local.git_repository
+    DEPLOYER_PUBLIC_KEY      = tls_private_key.deployer.public_key_openssh
+    DEPLOYER_KEY_SECRET_NAME = aws_secretsmanager_secret.staging_deployer_key.name
+    AWS_REGION               = data.aws_region.current.name
+    GIT_REPOSITORY           = local.git_repository
   })
+
+  depends_on = [
+    aws_secretsmanager_secret_version.staging_deployer_key
+  ]
 
   tags = {
     Name        = "${local.slug}-staging"

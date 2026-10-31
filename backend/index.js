@@ -20,6 +20,9 @@ app.use('/host', hostRouter);
 app.use('/admin', adminRouter);
 app.use('/utilities', utilitiesRouter);
 app.use('/examples', examplesRouter);
+app.get('/health', (req, res) => {
+    res.status(200).json({ status: 'ok' });
+});
 app.use(notFound);
 app.use(errorHandler);
 

@@ -21,31 +21,39 @@ if ! command -v aws >/dev/null 2>&1; then
     rm -rf /tmp/aws /tmp/awscliv2.zip
 fi
 
-# 4. Inject deployer public key into ubuntu user authorized_keys
+# 4. Inject deployer keys into ubuntu user
 install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
 echo "${DEPLOYER_PUBLIC_KEY}" >> /home/ubuntu/.ssh/authorized_keys
-chmod 600 /home/ubuntu/.ssh/authorized_keys
-chown ubuntu:ubuntu /home/ubuntu/.ssh/authorized_keys
 
-# 5. Pre-populate GitHub host keys
+# Retrieve deployer private key securely from AWS Secrets Manager
+for i in {1..5}; do
+    if aws secretsmanager get-secret-value \
+        --secret-id "${DEPLOYER_KEY_SECRET_NAME}" \
+        --region "${AWS_REGION}" \
+        --query SecretString \
+        --output text > /home/ubuntu/.ssh/id_ed25519; then
+        break
+    fi
+    sleep 2
+done
+
+chmod 600 /home/ubuntu/.ssh/authorized_keys /home/ubuntu/.ssh/id_ed25519
 ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> /home/ubuntu/.ssh/known_hosts 2>/dev/null || true
-chmod 644 /home/ubuntu/.ssh/known_hosts
-chown ubuntu:ubuntu /home/ubuntu/.ssh/known_hosts
+chmod 644 /home/ubuntu/.ssh/known_hosts || true
+chown -R ubuntu:ubuntu /home/ubuntu/.ssh
 
-# 6. Clone repository into /opt/bayjbnb-staging
-if [ ! -d "/opt/bayjbnb-staging/.git" ]; then
-    mkdir -p /opt/bayjbnb-staging
-    git clone "${GIT_REPOSITORY}" /opt/bayjbnb-staging
-    chown -R ubuntu:ubuntu /opt/bayjbnb-staging
-fi
+# 5. Configure root to reuse ubuntu user's SSH keys
+cp -r /home/ubuntu/.ssh /root/.ssh
+chown -R root:root /root/.ssh
+export GIT_SSH_COMMAND="ssh -i /root/.ssh/id_ed25519 -o UserKnownHostsFile=/root/.ssh/known_hosts"
 
-# 7. Execute initial system bootstrap playbook if present
-cd /opt/bayjbnb-staging
-if [ -f "ansible-playbook.yml" ]; then
-    ansible-playbook -i localhost, -c local ansible-playbook.yml || true
-fi
+# 6. Configure Ansible log in /tmp accessible to all users
+touch /tmp/ansible.log
+chmod 666 /tmp/ansible.log
+export ANSIBLE_LOG_PATH=/tmp/ansible.log
 
-# 8. Execute initial container deploy playbook if present
-if [ -f "ansible-docker-user.yml" ]; then
-    ansible-playbook -i localhost, -c local ansible-docker-user.yml || true
-fi
+# 7. Execute system bootstrap playbook via ansible-pull
+ansible-pull -U "${GIT_REPOSITORY}" ansible-playbook.yml || true
+
+# 8. Execute application deploy playbook via ansible-pull
+ansible-pull -U "${GIT_REPOSITORY}" ansible-docker-user.yml || true
