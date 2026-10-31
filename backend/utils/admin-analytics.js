@@ -56,13 +56,13 @@ export function parseAnalyticsQuery(query = {}) {
 }
 
 // Inclusive date windows, as day numbers.
-//   occupied: the `days` nights ending today (today's night counts as occupied)
-//   reserved: the `days` nights after today
+//   occupied: the `days` nights before today (a night becomes occupied the day after it starts)
+//   reserved: the `days` nights starting today
 export function getWindows(today, days) {
     const todayDay = dayNumber(today);
     return {
-        occupied: {start: todayDay - days + 1, end: todayDay},
-        reserved: {start: todayDay + 1, end: todayDay + days},
+        occupied: {start: todayDay - days, end: todayDay - 1},
+        reserved: {start: todayDay, end: todayDay + days - 1},
     };
 }
 
@@ -86,9 +86,10 @@ export function listingStatus({approved_on: approvedOn, deleted_on: deletedOn}) 
  * Measures one booking against the dashboard rules.
  *
  * A booking covers the nights from check_in_date up to, but not including,
- * check_out_date. The night dated D is occupied when D <= today and reserved
- * when D > today. A cancelled booking keeps only the nights before the
- * cancellation date; it never has reserved nights.
+ * check_out_date. The night dated D is occupied when D < today and reserved
+ * when D >= today, so check-in day's night turns occupied the day after
+ * check-in. A cancelled booking keeps only the nights before the cancellation
+ * date; it never has reserved nights.
  */
 export function measureBooking(booking, {today, days, listingRemoved = false}) {
     const todayDay = dayNumber(today);
@@ -97,17 +98,17 @@ export function measureBooking(booking, {today, days, listingRemoved = false}) {
     const canceledOn = booking.canceled_on ? dayNumber(booking.canceled_on) : null;
     const isCanceled = canceledOn !== null;
 
-    const occupiedStart = todayDay - days + 1;
     const nightsEnd = isCanceled ? Math.min(checkOut, canceledOn) : checkOut;
 
-    const occupiedNights = overlap(checkIn, nightsEnd, occupiedStart, todayDay + 1);
+    const occupiedNights = overlap(checkIn, nightsEnd, todayDay - days, todayDay);
     const reservedNights = isCanceled || listingRemoved
         ? 0
-        : overlap(checkIn, checkOut, todayDay + 1, todayDay + days + 1);
+        : overlap(checkIn, checkOut, todayDay, todayDay + days);
 
-    // A stay is a booking that reached its check-in date inside the last `days` days.
+    // A stay is a booking that reached its check-in date within the last `days`
+    // days, today included, so guests arriving today count (and can cancel).
     const canceledBeforeArrival = isCanceled && canceledOn < checkIn;
-    const isStay = checkIn >= occupiedStart && checkIn <= todayDay && !canceledBeforeArrival;
+    const isStay = checkIn >= todayDay - days + 1 && checkIn <= todayDay && !canceledBeforeArrival;
     const isStayCancellation = isStay && isCanceled && canceledOn < checkOut;
 
     return {occupiedNights, reservedNights, isStay, isStayCancellation};
