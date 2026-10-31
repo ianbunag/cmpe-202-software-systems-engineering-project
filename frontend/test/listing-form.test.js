@@ -137,7 +137,7 @@ test('builds SQL-compatible fields and photo metadata without accepting host ide
 });
 
 test('all serialized listing columns and frontend VARCHAR limits match the schema', () => {
-    const schema = readFileSync(new URL('../../docs/database/listing_table.sql', import.meta.url), 'utf8');
+    const schema = readFileSync(new URL('../../backend/migrations/20261031030412_create_listing_table.js', import.meta.url), 'utf8');
     const {listing} = buildListingInput(validValues());
     for (const column of Object.keys(listing)) assert.match(schema, new RegExp(`\\b${column}\\s+`));
     for (const [column, limit] of Object.entries(FIELD_LIMITS)) {
