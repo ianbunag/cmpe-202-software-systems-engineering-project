@@ -31,20 +31,24 @@ data "aws_cloudfront_origin_request_policy" "all_viewer" {
   name = "Managed-AllViewer"
 }
 
-resource "tls_private_key" "deployer" {
+resource "tls_private_key" "ci_to_ec2" {
+  algorithm = "ED25519"
+}
+
+resource "tls_private_key" "ec2_to_github" {
   algorithm = "ED25519"
 }
 
 resource "github_actions_secret" "staging_ssh_key" {
   repository  = local.github_repository_name
   secret_name = "STAGING_SSH_KEY"
-  value       = tls_private_key.deployer.private_key_openssh
+  value       = tls_private_key.ci_to_ec2.private_key_openssh
 }
 
 resource "github_repository_deploy_key" "staging" {
-  title      = "Staging EC2 Deploy Key"
+  title      = "Staging EC2 Git Pull Key"
   repository = local.github_repository_name
-  key        = tls_private_key.deployer.public_key_openssh
+  key        = tls_private_key.ec2_to_github.public_key_openssh
   read_only  = true
 }
 
@@ -104,7 +108,7 @@ resource "aws_secretsmanager_secret" "staging_deployer_key" {
 
 resource "aws_secretsmanager_secret_version" "staging_deployer_key" {
   secret_id     = aws_secretsmanager_secret.staging_deployer_key.id
-  secret_string = tls_private_key.deployer.private_key_openssh
+  secret_string = tls_private_key.ec2_to_github.private_key_openssh
 }
 
 resource "aws_security_group" "staging" {
@@ -148,6 +152,13 @@ resource "aws_instance" "staging" {
 
   vpc_security_group_ids = [aws_security_group.staging.id]
 
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required" # Enforce IMDSv2 session tokens
+    http_put_response_hop_limit = 1          # Prevents Docker bridge network containers from reaching IMDS
+    instance_metadata_tags      = "disabled"
+  }
+
   root_block_device {
     volume_size           = 20
     volume_type           = "gp3"
@@ -156,9 +167,9 @@ resource "aws_instance" "staging" {
   }
 
   user_data = templatefile("${path.module}/scripts/startup.sh", {
-    DEPLOYER_PUBLIC_KEY      = tls_private_key.deployer.public_key_openssh
+    CI_RUNNER_PUBLIC_KEY     = tls_private_key.ci_to_ec2.public_key_openssh
     DEPLOYER_KEY_SECRET_NAME = aws_secretsmanager_secret.staging_deployer_key.name
-    AWS_REGION               = data.aws_region.current.name
+    AWS_REGION               = data.aws_region.current.region
     GIT_REPOSITORY           = local.git_repository
   })
 
@@ -369,7 +380,7 @@ resource "terraform_data" "staging_env_reload" {
       type        = "ssh"
       user        = "ubuntu"
       host        = aws_instance.staging.public_ip
-      private_key = tls_private_key.deployer.private_key_openssh
+      private_key = tls_private_key.ci_to_ec2.private_key_openssh
       timeout     = "2m"
     }
 
@@ -396,6 +407,6 @@ output "staging_backend_url" {
 
 output "staging_deployer_private_key" {
   description = "ED25519 private key for Staging CI/CD deployment"
-  value       = tls_private_key.deployer.private_key_openssh
+  value       = tls_private_key.ci_to_ec2.private_key_openssh
   sensitive   = true
 }

@@ -86,6 +86,39 @@ resource "aws_iam_group_policy_attachment" "developers_self_manage_mfa" {
   policy_arn = aws_iam_policy.self_manage_mfa.arn
 }
 
+data "aws_iam_policy_document" "enforce_mfa" {
+  statement {
+    sid    = "DenyAllExceptMFASetupWithoutMFA"
+    effect = "Deny"
+    not_actions = [
+      "iam:CreateVirtualMFADevice",
+      "iam:EnableMFADevice",
+      "iam:GetUser",
+      "iam:ListMFADevices",
+      "iam:ListVirtualMFADevices",
+      "iam:ResyncMFADevice",
+      "iam:ChangePassword"
+    ]
+    resources = ["*"]
+    condition {
+      test     = "BoolIfExists"
+      variable = "aws:MultiFactorAuthPresent"
+      values   = ["false"]
+    }
+  }
+}
+
+resource "aws_iam_policy" "enforce_mfa" {
+  name        = "developers-enforce-mfa"
+  description = "Denies all actions except MFA setup until MFA is active"
+  policy      = data.aws_iam_policy_document.enforce_mfa.json
+}
+
+resource "aws_iam_group_policy_attachment" "developers_enforce_mfa" {
+  group      = aws_iam_group.developers.name
+  policy_arn = aws_iam_policy.enforce_mfa.arn
+}
+
 resource "aws_iam_group_policy_attachment" "developers_rds_readonly" {
   group      = aws_iam_group.developers.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonRDSReadOnlyAccess"

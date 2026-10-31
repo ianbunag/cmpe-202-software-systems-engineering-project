@@ -5,27 +5,25 @@ set -euo pipefail
 export HOME="$${HOME:-/root}"
 export PATH="$HOME/.local/bin:$PATH"
 
-# 2. Bootstrap pipx and Ansible
+# 2. Bootstrap pipx, Ansible, and AWS CLI via apt
 if ! command -v ansible >/dev/null 2>&1; then
     apt-get update
-    apt-get install -y pipx unzip curl git
+    apt-get install -y pipx unzip curl git awscli
     pipx ensurepath
     pipx install --include-deps ansible
 fi
 
-# 3. Install AWS CLI v2 if not present
+# 3. Ensure AWS CLI is present
 if ! command -v aws >/dev/null 2>&1; then
-    curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "/tmp/awscliv2.zip"
-    unzip -q /tmp/awscliv2.zip -d /tmp
-    /tmp/aws/install
-    rm -rf /tmp/aws /tmp/awscliv2.zip
+    apt-get update
+    apt-get install -y awscli
 fi
 
-# 4. Inject deployer keys into ubuntu user
+# 4. Inject CI runner public key into ubuntu user
 install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
-echo "${DEPLOYER_PUBLIC_KEY}" >> /home/ubuntu/.ssh/authorized_keys
+echo "${CI_RUNNER_PUBLIC_KEY}" >> /home/ubuntu/.ssh/authorized_keys
 
-# Retrieve deployer private key securely from AWS Secrets Manager
+# Retrieve GitHub deploy private key securely from AWS Secrets Manager
 for i in {1..5}; do
     if aws secretsmanager get-secret-value \
         --secret-id "${DEPLOYER_KEY_SECRET_NAME}" \
