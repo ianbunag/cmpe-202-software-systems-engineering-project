@@ -40,11 +40,11 @@ Bookings continue to reference `listing` and `app_user`. A listing is soft-delet
 | Add/update booking times | Insert, update, or remove `listing_availability` rows. |
 | Add/update photos | Insert or update `listing_photo` rows; deleting a listing cascades to its photos and availability rows. |
 
-The fresh-install SQL definitions live in `docs/database/`. Incremental changes for existing databases live in `docs/database/migrations/`. These are manual setup scripts; seed data is not currently provided.
+The canonical SQL definitions live in the raw-SQL Knex migrations in `backend/migrations/`, configured by `backend/knexfile.js`. Migration commands are documented in `AGENTS.md`; apply them only with explicit user instruction.
 
 ## New listing form and schema compatibility
 
-The host-only `/listings/new` page collects and validates the following data. Its **Check details** action validates the form locally; listing creation and upload endpoints are not implemented yet, so the page does not save data.
+The host-only `/listings/new` page collects and validates the following data. Its **Submit** button is enabled only when frontend validation passes and no submission is in progress. It posts the listing and photo files to `POST /host/listings` using the authenticated `apiFetch` helper, and redirects to `/listings/:id` after a successful creation response. The detail route currently renders an empty page within the existing host layout and role guard. On failure the form retains its values and displays an error so the host can correct or retry it.
 
 | Form input | Database mapping and validation |
 | --- | --- |
@@ -58,10 +58,23 @@ The host-only `/listings/new` page collects and validates the following data. It
 | Check-in / check-out | Required `check_in_time` / `check_out_time`; local `HH:mm` inputs become SQL `HH:mm:ss`. No same-day ordering is imposed between check-in and check-out. |
 | Street / city / state / ZIP | Required `street_address` / `city` / `state` / `zip_code`, limited to 250 / 100 / 100 / 20 characters. The form currently accepts US ZIP and ZIP+4 codes. |
 | Google location metadata | Nullable `latitude`, `longitude` and `place_id`; coordinate bounds are checked and values rounded to six decimal places for `DECIMAL(9,6)`. Place ID is limited to 255 characters. |
-| Photos | Optional files for child `listing_photo` rows; JPEG, PNG, or WebP, at most 10 files and 5 MB each. Filename is limited to 255 characters. Upload metadata uses `original_filename`, `mime_type`, and positive `display_order`; the eventual upload endpoint must write the binary bytes to `photo_data`. No photo URL is stored in a BLOB field. |
+| Photos | Optional files for child `listing_photo` rows; JPEG, PNG, or WebP, at most 10 files and 5 MB each. Filename is limited to 255 characters. The server checks file signatures against MIME types and writes binary bytes to `photo_data` with `original_filename`, `mime_type`, and positive `display_order`. No photo URL is stored in a BLOB field. |
 
-`listing.amenities` is added to the fresh-install schema. Existing databases can apply `docs/database/migrations/20261025_add_listing_amenities.sql` **once**. The migration is additive and is not applied automatically by the application. No live database was changed as part of implementing the form.
+`listing.amenities` is included in `backend/migrations/20261031030412_create_listing_table.js`. This submission feature requires no new migration and does not run migrations automatically.
 
 Google address search is optional: configure `VITE_GOOGLE_MAPS_API_KEY` with Maps JavaScript API and Places API (New) enabled, then restart the frontend. The street-address input uses the [Google Autocomplete Data API](https://developers.google.com/maps/documentation/javascript/place-autocomplete-data) with a MUI suggestion dropdown. Google script loading and suggestion requests start only after **1,000 milliseconds without input changes**. Every edit resets the timer, clearing the input cancels it, and stale responses cannot overwrite more recent input. Session tokens are reused for suggestions until a selection, then renewed for the next search. Selecting a suggestion fetches its address components, city, state, ZIP, coordinates, and Place ID and fills the corresponding fields. Place details are fetched only on explicit selection, not while typing. Manual entry works without a key and if address search fails. Manually editing any address field clears stale map metadata. Both modern `Place` and legacy `PlaceResult` address shapes are supported by the address adapter.
 
-The server must revalidate submitted values, verify image bytes, enforce ownership from the authenticated host, and persist listing and photo records in a transaction when the creation API is implemented. The frontend never supplies `host_id`, approval state, or deletion state.
+## Listing creation API
+
+`POST /host/listings` requires a Firebase bearer token for a registered host. It accepts `multipart/form-data` containing one `listing` text field with a JSON object and zero to ten `photos` file fields. `listing` uses the database column names above, including integer `cost_cents`, integer `max_guests`, nullable optional values, and SQL local time strings. The browser supplies the multipart boundary automatically; callers should not override `Content-Type` when passing a `FormData` body.
+
+The route authenticates before processing uploads, independently validates all listing data, and whitelists writable fields. It derives `host_id` from `req.user.userId`; client-supplied ownership, approval, deletion, and timestamp fields cannot override server values. New listings have `approved_on = NULL` and `deleted_on = NULL`. The listing and every photo are inserted using one [Knex transaction](https://knexjs.org/guide/transactions.html), so a photo insert failure also rolls back the listing. Uploads use [Multer memory storage](https://expressjs.com/en/resources/middleware/multer.html), with per-file, file-count, field-count, and JSON field-size limits; temporary photo files are not written to disk.
+
+- `201`: `{ "success": true, "listingId": "123" }` after the transaction commits.
+- `400`: invalid fields, malformed multipart input, unsupported photo contents, or excess files; validation responses include an `errors` map keyed by input/database field.
+- `401` / `403`: missing or invalid identity / insufficient host permissions.
+- `413`: oversized photo or listing JSON field.
+- `415`: request content type is not multipart.
+- `500`: creation failed; no database statement or private connection details are returned to the client.
+
+Backend tests exercise the real HTTP/multipart route with an in-memory transaction stub, including the frontend's actual serialization, uploads at the size/count limits, auth rejection, and failure rollback behavior. They do not apply migrations or write to a live MySQL database.

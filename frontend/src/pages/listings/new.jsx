@@ -1,9 +1,10 @@
 import {useCallback, useRef, useState} from 'react';
-import {Link} from 'react-router';
+import {Link, useNavigate} from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
+import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import Grid from '@mui/material/Grid';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -14,18 +15,25 @@ import Typography from '@mui/material/Typography';
 import useTitle from '../../hooks/use-title.js';
 import AddressAutocomplete from './address-autocomplete.jsx';
 import ListingPhotos from './listing-photos.jsx';
-import {buildListingInput, createListingValues, FIELD_LIMITS, validateListing} from './listing-form.js';
+import {createListingValues, FIELD_LIMITS, validateListing} from './listing-form.js';
+import {submitListing} from './submit-listing.js';
+import {apiFetch} from '../../services/api.js';
 
 const ADDRESS_FIELDS = ['street_address', 'city', 'state', 'zip_code'];
 
 export default function NewListingPage() {
     useTitle('New Listing');
+    const navigate = useNavigate();
     const form = useRef(null);
+    const submitting = useRef(false);
     const [values, setValues] = useState(createListingValues);
     const [touched, setTouched] = useState({});
     const [attempted, setAttempted] = useState(false);
-    const [validatedListing, setValidatedListing] = useState(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState('');
+    const [serverErrors, setServerErrors] = useState({});
     const errors = validateListing(values);
+    const isValid = Object.keys(errors).length === 0;
 
     function updateField(name, value) {
         setValues((previous) => ({
@@ -33,13 +41,15 @@ export default function NewListingPage() {
             [name]: value,
             ...(ADDRESS_FIELDS.includes(name) ? {latitude: null, longitude: null, place_id: ''} : {}),
         }));
-        setValidatedListing(null);
+        setServerErrors((previous) => ({...previous, [name]: undefined}));
+        setSubmitError('');
     }
 
     const selectAddress = useCallback((address) => {
         setValues((previous) => ({...previous, ...address}));
         setTouched((previous) => ({...previous, ...Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, true]))}));
-        setValidatedListing(null);
+        setServerErrors((previous) => ({...previous, ...Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, undefined]))}));
+        setSubmitError('');
     }, []);
 
     function touch(name) {
@@ -47,7 +57,7 @@ export default function NewListingPage() {
     }
 
     function field(name, label, {size = 12, helperText, inputProps = {}, ...props} = {}) {
-        const error = (attempted || touched[name]) && errors[name];
+        const error = ((attempted || touched[name]) && errors[name]) || serverErrors[name];
         return (
             <Grid size={{xs: 12, sm: size}}>
                 <TextField
@@ -71,15 +81,28 @@ export default function NewListingPage() {
         );
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
+        if (submitting.current) return;
         setAttempted(true);
-        if (Object.keys(errors).length) {
-            setValidatedListing(null);
+        if (!isValid) {
             requestAnimationFrame(() => form.current?.querySelector('[aria-invalid="true"]')?.focus());
             return;
         }
-        setValidatedListing(buildListingInput(values));
+        submitting.current = true;
+        setIsSubmitting(true);
+        setSubmitError('');
+        setServerErrors({});
+        try {
+            const listingId = await submitListing(values, apiFetch);
+            navigate(`/listings/${listingId}`, {replace: true});
+        } catch (error) {
+            setSubmitError(error.message || 'The listing could not be saved. Please try again.');
+            setServerErrors(error.fieldErrors || {});
+        } finally {
+            submitting.current = false;
+            setIsSubmitting(false);
+        }
     }
 
     return (
@@ -104,7 +127,7 @@ export default function NewListingPage() {
                     borderColor: 'divider',
                 }}
             >
-                <Stack spacing={4} divider={<Divider/>}>
+                <Stack component="fieldset" disabled={isSubmitting} spacing={4} divider={<Divider/>} sx={{border: 0, p: 0, m: 0, minWidth: 0}}>
                     <FormSection title="Property details">
                         <Grid container spacing={3}>
                             {field('name', 'Property name', {required: true, helperText: 'A short, descriptive name (up to 200 characters).'})}
@@ -118,7 +141,7 @@ export default function NewListingPage() {
                     <FormSection title="Photos">
                         <ListingPhotos
                             files={values.photos}
-                            error={(attempted || touched.photos) ? errors.photos : ''}
+                            error={((attempted || touched.photos) ? errors.photos : '') || serverErrors.photos}
                             onChange={(files) => {updateField('photos', files); touch('photos');}}
                             onBlur={() => touch('photos')}
                         />
@@ -132,7 +155,7 @@ export default function NewListingPage() {
                                     onInputChange={(value) => updateField('street_address', value)}
                                     onSelect={selectAddress}
                                     onBlur={() => touch('street_address')}
-                                    error={(attempted || touched.street_address) ? errors.street_address : ''}
+                                    error={((attempted || touched.street_address) ? errors.street_address : '') || serverErrors.street_address}
                                 />
                             </Grid>
                             {field('city', 'City', {required: true, size: 6, autoComplete: 'address-level2'})}
@@ -165,10 +188,12 @@ export default function NewListingPage() {
 
                     <Box>
                         {attempted && Object.keys(errors).length > 0 && <Alert severity="error" sx={{mb: 3}}>Please correct the highlighted fields.</Alert>}
-                        {validatedListing && <Alert severity="success" role="status" sx={{mb: 3}}>The details for {validatedListing.listing.name} are valid. Your listing has not been saved.</Alert>}
+                        {submitError && <Alert severity="error" sx={{mb: 3}}>{submitError}</Alert>}
                         <Stack direction={{xs: 'column', sm: 'row'}} spacing={2}>
-                            <Button type="submit" variant="contained" size="large" sx={{textTransform: 'none', fontWeight: 700}}>Check details</Button>
-                            <Button component={Link} to="/listings" color="inherit" size="large" sx={{textTransform: 'none'}}>Cancel</Button>
+                            <Button type="submit" variant="contained" size="large" disabled={!isValid || isSubmitting} startIcon={isSubmitting ? <CircularProgress size={18} color="inherit"/> : undefined} sx={{textTransform: 'none', fontWeight: 700}}>
+                                {isSubmitting ? 'Submitting…' : 'Submit'}
+                            </Button>
+                            <Button component={Link} to="/listings" disabled={isSubmitting} color="inherit" size="large" sx={{textTransform: 'none'}}>Cancel</Button>
                         </Stack>
                     </Box>
                 </Stack>
