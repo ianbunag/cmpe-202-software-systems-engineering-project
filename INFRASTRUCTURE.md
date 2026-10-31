@@ -51,3 +51,29 @@ The Terraform configuration requires these exact secret names:
 The Terraform configuration in [`terraform/authentication.tf`](./terraform/authentication.tf) defines an output named `firebase_client_config`.
 
 When applied, synchronize this output with [`frontend/src/firebase-config.json`](frontend/src/firebase-config.json)
+
+---
+
+## 2. Google Maps Platform Free-Tier Hard Cap Quotas
+
+Google Maps Platform grants a $200 recurring credit each month (~$6.60/day). To guarantee the project never incurs charges—both for currently implemented features and any future capabilities—set the following hard quota caps in **[Google Maps Platform > Quotas](https://console.cloud.google.com/google/maps-apis/quotas)**:
+
+| API | Metric Name | App Status | Recommended Daily Cap | Recommended Per-Minute Cap | Description / Purpose |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Maps JavaScript API** | `Map loads` | **✅ In Use** | **500 / day** | 60 / min | Core Maps JS script & interactive map rendering |
+| **Maps JavaScript API** | `3D Map loads` | ⚪ Unused | **200 / day** | 30 / min | Photorealistic 3D map views |
+| **Maps JavaScript API** | `Maps Grounding Widget` | ⚪ Unused | **200 / day** | 30 / min | Embedded Maps grounding widgets |
+| **Places API (New)** | `AutocompletePlacesRequest` | **✅ In Use** | **1,000 / day** | 60 / min | Address input autocomplete suggestions |
+| **Places API (New)** | `GetPlaceRequest` | **✅ In Use** | **300 / day** | 60 / min | Place details, coordinates, and address components |
+| **Places API (New)** | `GetPhotoMediaRequest` | ⚪ Unused | **200 / day** | 30 / min | Google Place photo downloads |
+| **Places API (New)** | `LookupMediaRequest` | ⚪ Unused | **200 / day** | 30 / min | Place photo metadata lookup |
+| **Places API (New)** | `SearchNearbyRequest` | ⚪ Unused | **100 / day** | 30 / min | Nearby places search |
+| **Places API (New)** | `SearchTextRequest` | ⚪ Unused | **100 / day** | 30 / min | Text query places search |
+| **Places API (New)** | `SearchMediaRequest` | ⚪ Unused | **100 / day** | 30 / min | Place media search |
+| **Places API (New)** | `LookupReviewPostsRequest` | ⚪ Unused | **100 / day** | 30 / min | Place reviews and ratings |
+| **Places API (New)** | `SearchReviewPostsRequest` | ⚪ Unused | **100 / day** | 30 / min | Place reviews and user posts search |
+| **Places API (New)** | `LookupUserContentSummaryRequest` | ⚪ Unused | **100 / day** | 30 / min | Place user content summary |
+
+> **Per-User Limits**: You do not need to configure the `* per minute per user` quotas; the global daily and per-minute ceilings above provide 100% of the cost and rate protection.
+>
+> **Safety Guarantee**: When a daily cap is reached, Google immediately returns a quota limit error rather than billing the account, ensuring 100% adherence to the free tier.
