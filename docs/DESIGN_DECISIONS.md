@@ -65,3 +65,22 @@ This document tracks architectural and design decisions made by Team BAYJ, captu
 - **Trade-offs:**
   - Requires caching Google's public certificates on the backend with appropriate TTL (`Cache-Control`).
   - Frontend API calls attach the Bearer token dynamically via an `apiFetch` wrapper.
+
+---
+
+## Adopt Knex Migrations with Raw SQL DDL and Future Object Notation for Mock Data Seeding
+
+- **Date:** 10/30/2026
+- **Status:** Accepted
+- **Context:** The project requires a reliable, reproducible local database provisioning and schema migration strategy for local development and CI/CD environments. The team needed to choose a migration framework and determine whether to express schema definitions and data seeding via raw SQL or query builder object chaining.
+- **Decision:** 
+  1. Adopt **Knex.js migrations** as the project migration runner, managed via npm scripts in `backend/package.json`.
+  2. Implement **raw SQL queries** (`await knex.raw(...)`) inside migration files for DDL table creation, constraints, and indexes.
+  3. Plan to use **Knex object notation / chaining** (`knex('table').insert(...)`) for subsequent mock data seeding scripts.
+- **Rationale:**
+  - **Reusing Knex for Migrations:** Knex is already a core backend dependency for database querying. Utilizing its built-in migration runner avoids introducing additional external tools (like Flyway, Liquibase, or db-migrate), leverages existing connection pooling via `mysql2`, and provides built-in migration tracking (`knex_migrations`) and rollback functionality.
+  - **Raw SQL for Migrations:** Using raw SQL statements within `await knex.raw(...)` provides immediate familiarity and ease of use for developers writing standard DDL. It also guarantees exact fidelity with MySQL-specific features—such as `LONGBLOB` types, complex composite `CHECK` constraints, and tailored multi-column indexes—without fighting query builder abstraction layers.
+  - **Object Notation for Future Seeding:** While DDL definitions are clearer in raw SQL, data seeding benefits significantly from Knex's fluent object chaining. Inserting mock data using Javascript objects (`knex('table').insert([...])`) simplifies bulk inserts, programmatic record generation, foreign key mapping, and date/timestamp handling without fragile SQL string formatting or escaping.
+- **Trade-offs:**
+  - Raw SQL migrations are coupled to the MySQL dialect rather than being database-agnostic (acceptable given our AWS RDS MySQL and local MySQL 8.4 stack).
+  - Schema changes must be written as explicit raw SQL rather than auto-generated through schema builder methods.

@@ -7,28 +7,38 @@
 
 ## Local Development
 
+The Docker setup provisions both the development container (`app`) and the local MySQL database service (`mysql`).
+
 ### 1. Build the container
 
 ```bash
 docker compose build
 ```
 
-### 2. Start the container
+### 2. Start the containers
 
 ```bash
 docker compose up -d
 ```
 
-### 3. Enter the container
+### 3. Enter the development container
 
 ```bash
 docker exec -it app sh
 ```
 
-### 4. Stop the container
+### 4. Stop the containers
 
 ```bash
 docker compose down
+```
+
+### 5. Reset the database volume (Optional)
+
+To completely wipe the local MySQL database volume and start fresh:
+
+```bash
+docker compose down -v
 ```
 
 ## Alternative: Running Locally (Without Docker)
@@ -91,7 +101,24 @@ cp .env.example .env
 npm install
 ```
 
-### 4. Start the development server
+### 4. Database migrations
+
+When running against the local database container:
+```bash
+# Apply all pending migrations
+npm run db:migrate:all
+
+# Or apply a single migration at a time
+npm run db:migrate
+
+# Rollback a single migration
+npm run db:rollback
+
+# Scaffold a new migration file
+npm run db:new-migration -- <migration_name>
+```
+
+### 5. Start the development server
 
 ```bash
 npm run dev
@@ -99,7 +126,7 @@ npm run dev
 
 API will be available at `http://localhost:3001`.
 
-### 5. Lint code
+### 6. Lint code
 
 ```bash
 npm run lint
