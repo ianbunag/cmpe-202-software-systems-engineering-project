@@ -14,5 +14,17 @@ terraform {
       source  = "hashicorp/google-beta"
       version = ">= 8.7.0"
     }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.4.2"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.9.1"
+    }
+    github = {
+      source  = "integrations/github"
+      version = "~> 6.13.0"
+    }
   }
 }

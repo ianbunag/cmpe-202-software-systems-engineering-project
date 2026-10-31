@@ -99,7 +99,10 @@ data "aws_iam_policy_document" "secrets_readonly" {
       "secretsmanager:GetSecretValue",
       "secretsmanager:DescribeSecret"
     ]
-    resources = [local.db_secret_arn]
+    resources = [
+      local.db_secret_arn,
+      aws_secretsmanager_secret.staging_env.arn
+    ]
   }
 
   statement {
@@ -114,13 +117,142 @@ data "aws_iam_policy_document" "secrets_readonly" {
 
 resource "aws_iam_policy" "secrets_readonly" {
   name        = "developers-secrets-readonly"
-  description = "Allows developers to view database credentials in Secrets Manager without modifying them"
+  description = "Allows developers to view credentials in Secrets Manager without modifying them"
   policy      = data.aws_iam_policy_document.secrets_readonly.json
 }
 
 resource "aws_iam_group_policy_attachment" "developers_secrets_readonly" {
   group      = aws_iam_group.developers.name
   policy_arn = aws_iam_policy.secrets_readonly.arn
+}
+
+data "aws_iam_policy_document" "developer_staging_ec2_access" {
+  statement {
+    sid    = "AllowConsoleDiscovery"
+    effect = "Allow"
+    actions = [
+      "ec2:DescribeInstances",
+      "ec2:DescribeInstanceStatus",
+      "ec2:DescribeTags",
+      "ec2:DescribeInstanceTypes",
+      "ec2:DescribeSecurityGroups",
+      "ec2:DescribeSecurityGroupRules",
+      "cloudfront:ListDistributions",
+      "cloudfront:ListInvalidations",
+      "acm:ListCertificates"
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "AllowCloudFrontReadOnly"
+    effect = "Allow"
+    actions = [
+      "cloudfront:GetDistribution",
+      "cloudfront:GetDistributionConfig",
+      "cloudfront:GetInvalidation"
+    ]
+    resources = [
+      aws_cloudfront_distribution.staging_frontend.arn,
+      aws_cloudfront_distribution.staging_backend.arn
+    ]
+  }
+
+  statement {
+    sid    = "AllowACMReadOnly"
+    effect = "Allow"
+    actions = [
+      "acm:DescribeCertificate",
+      "acm:GetCertificate"
+    ]
+    resources = [
+      aws_acm_certificate.staging_frontend.arn,
+      aws_acm_certificate.staging_backend.arn
+    ]
+  }
+
+  statement {
+    sid    = "AllowStartStopStagingEC2"
+    effect = "Allow"
+    actions = [
+      "ec2:StartInstances",
+      "ec2:StopInstances"
+    ]
+    resources = [aws_instance.staging.arn]
+  }
+
+  statement {
+    sid    = "AllowEC2InstanceConnect"
+    effect = "Allow"
+    actions = [
+      "ec2-instance-connect:SendSSHPublicKey"
+    ]
+    resources = [aws_instance.staging.arn]
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:osuser"
+      values   = ["ubuntu"]
+    }
+  }
+
+  statement {
+    sid    = "DenyTerminateStagingEC2"
+    effect = "Deny"
+    actions = [
+      "ec2:TerminateInstances"
+    ]
+    resources = [aws_instance.staging.arn]
+  }
+}
+
+resource "aws_iam_policy" "developer_staging_ec2_access" {
+  name        = "developers-staging-ec2-access"
+  description = "Allows developers to view, start/stop, and connect via EC2 Instance Connect to the staging EC2 instance, and denies termination"
+  policy      = data.aws_iam_policy_document.developer_staging_ec2_access.json
+}
+
+resource "aws_iam_group_policy_attachment" "developers_staging_ec2_access" {
+  group      = aws_iam_group.developers.name
+  policy_arn = aws_iam_policy.developer_staging_ec2_access.arn
+}
+
+data "aws_iam_policy_document" "staging_ec2_assume_role" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "staging_ec2" {
+  name               = "${local.slug}-staging-ec2-role"
+  assume_role_policy = data.aws_iam_policy_document.staging_ec2_assume_role.json
+}
+
+data "aws_iam_policy_document" "staging_ec2_secrets" {
+  statement {
+    sid    = "AllowReadStagingEnvSecret"
+    effect = "Allow"
+    actions = [
+      "secretsmanager:GetSecretValue",
+      "secretsmanager:DescribeSecret"
+    ]
+    resources = [aws_secretsmanager_secret.staging_env.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "staging_ec2_secrets" {
+  name   = "${local.slug}-staging-ec2-secrets-policy"
+  role   = aws_iam_role.staging_ec2.id
+  policy = data.aws_iam_policy_document.staging_ec2_secrets.json
+}
+
+resource "aws_iam_instance_profile" "staging_ec2" {
+  name = "${local.slug}-staging-ec2-instance-profile"
+  role = aws_iam_role.staging_ec2.name
 }
 
 output "initial_passwords" {

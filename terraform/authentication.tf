@@ -31,6 +31,7 @@ resource "google_identity_platform_config" "auth" {
   authorized_domains = [
     "localhost",
     local.domain,
+    local.staging_domain,
     "${data.google_project.current.project_id}.firebaseapp.com"
   ]
 
