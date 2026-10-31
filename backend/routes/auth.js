@@ -1,29 +1,28 @@
 import {Router} from 'express';
 import knex from '../database.js';
 import {verifyFirebaseToken} from '../utils/firebase-token.js';
+import {
+    findUserByFirebaseOrEmail,
+    syncUserRecord,
+    toUserSession,
+} from '../utils/auth-user.js';
 
 const router = Router();
 
 router.post('/session', async (req, res) => {
     try {
         const verified = await verifyFirebaseToken(req);
-        const appUser = await knex('app_user').where({firebase_uid: verified.uid}).first();
+        const existingUser = await findUserByFirebaseOrEmail(verified);
 
-        if (appUser) {
-            return res.json({
-                success: true,
-                role: appUser.user_type,
-                name: appUser.name,
-                email: appUser.email,
-                userId: appUser.user_id,
-                firebaseUid: appUser.firebase_uid,
-            });
+        if (existingUser) {
+            const syncedUser = await syncUserRecord(existingUser, verified);
+            return res.json(toUserSession(syncedUser, verified.uid));
         }
 
         return res.json({
             success: true,
             role: 'unregistered',
-            name: verified.name || verified.email.split('@')[0],
+            name: verified.name || verified.email?.split('@')[0],
             email: verified.email,
             firebaseUid: verified.uid,
         });
@@ -47,42 +46,14 @@ router.post('/register', async (req, res) => {
             });
         }
 
-        const existingUser = await knex('app_user')
-            .where({firebase_uid: verified.uid})
-            .orWhere({email: verified.email})
-            .first();
+        const existingUser = await findUserByFirebaseOrEmail(verified);
 
         if (existingUser) {
-            if (existingUser.firebase_uid === verified.uid) {
-                return res.json({
-                    success: true,
-                    role: existingUser.user_type,
-                    name: existingUser.name,
-                    email: existingUser.email,
-                    userId: existingUser.user_id,
-                    firebaseUid: existingUser.firebase_uid,
-                });
-            }
-
-            const updatedRole = existingUser.user_type === 'admin' ? 'admin' : userType;
-            const updatedName = (name || verified.name || existingUser.name).trim();
-
-            await knex('app_user')
-                .where({user_id: existingUser.user_id})
-                .update({
-                    firebase_uid: verified.uid,
-                    name: updatedName,
-                    user_type: updatedRole,
-                });
-
-            return res.json({
-                success: true,
-                role: updatedRole,
-                name: updatedName,
-                email: existingUser.email,
-                userId: existingUser.user_id,
-                firebaseUid: verified.uid,
+            const syncedUser = await syncUserRecord(existingUser, verified, {
+                role: userType,
+                name: (name || verified.name || existingUser.name).trim(),
             });
+            return res.json(toUserSession(syncedUser, verified.uid));
         }
 
         const fullName = (name || verified.name || '').trim() || verified.email.split('@')[0];
@@ -94,14 +65,13 @@ router.post('/register', async (req, res) => {
             user_type: userType,
         });
 
-        return res.status(201).json({
-            success: true,
-            role: userType,
+        return res.status(201).json(toUserSession({
+            user_id: userId,
+            firebase_uid: verified.uid,
             name: fullName,
             email: verified.email,
-            userId,
-            firebaseUid: verified.uid,
-        });
+            user_type: userType,
+        }, verified.uid));
     } catch (error) {
         return res.status(400).json({
             success: false,
