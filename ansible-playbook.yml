@@ -1,0 +1,6 @@
+# Targeted for execution with Ansible 2.21.4.
+---
+- hosts: localhost
+  tasks:
+    - name: System bootstrap
+      include_tasks: ansible/playbook/bootstrap.yml

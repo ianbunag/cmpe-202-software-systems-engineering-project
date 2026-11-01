@@ -9,6 +9,12 @@
 | **Y**inlong Mi | Software Engineer (Host) | [mylcd](https://github.com/mylcd) | yinlong.mi@sjsu.edu |
 | **J**ohn Ian Buñag | Project Manager, Software Engineer (Support) | [ianbunag](https://github.com/ianbunag) | johnian.bunag@sjsu.edu |
 
+## Environments
+
+- **Staging Application**: [https://staging.bayjbnb.ianbunag.dev](https://staging.bayjbnb.ianbunag.dev)
+- **Staging API**: [https://staging-api.bayjbnb.ianbunag.dev](https://staging-api.bayjbnb.ianbunag.dev)
+- **Staging Guide**: [docs/STAGING_ENVIRONMENT.md](docs/STAGING_ENVIRONMENT.md)
+
 ## Contributing
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) and [INFRASTRUCTURE.md](INFRASTRUCTURE.md)

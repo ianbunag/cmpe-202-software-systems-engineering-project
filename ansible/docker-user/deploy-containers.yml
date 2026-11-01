@@ -1,0 +1,12 @@
+# Targeted for execution with Ansible 2.21.4.
+---
+- name: Pull latest container images
+  command: docker compose -f "{{ staging_dir }}/docker-compose.yml" pull
+  args:
+    chdir: "{{ staging_dir }}"
+  changed_when: false
+
+- name: Start or update Docker Compose stack
+  command: docker compose -f "{{ staging_dir }}/docker-compose.yml" up -d --remove-orphans
+  args:
+    chdir: "{{ staging_dir }}"

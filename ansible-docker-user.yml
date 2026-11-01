@@ -1,0 +1,27 @@
+# Targeted for execution with Ansible 2.21.4.
+---
+- hosts: localhost
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+    staging_dir: /etc/bayjbnb-staging
+    secret_name: bayjbnb/staging/env
+  tasks:
+    - name: Ensure staging application directory exists
+      file:
+        path: "{{ staging_dir }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"
+
+    - name: Pull docker-compose.staging.yml directly from GitHub
+      include_tasks: ansible/docker-user/pull-compose.yml
+
+    - name: Fetch environment variables from AWS Secrets Manager
+      include_tasks: ansible/docker-user/fetch-secrets.yml
+
+    - name: Deploy Docker Compose stack
+      include_tasks: ansible/docker-user/deploy-containers.yml
+
+    - name: Run database migrations
+      include_tasks: ansible/docker-user/run-migrations.yml

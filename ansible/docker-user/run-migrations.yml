@@ -1,0 +1,15 @@
+# Targeted for execution with Ansible 2.21.4.
+---
+- name: Wait for MySQL to be healthy
+  command: docker inspect --format="{{ '{{' }} .State.Health.Status {{ '}}' }}" bayjbnb-staging-mysql-1
+  register: mysql_health
+  until: mysql_health.stdout == "healthy"
+  retries: 20
+  delay: 3
+  changed_when: false
+  failed_when: false
+
+- name: Execute database migrations
+  command: docker compose -f "{{ staging_dir }}/docker-compose.yml" exec -T backend npm run db:migrate:all
+  args:
+    chdir: "{{ staging_dir }}"
