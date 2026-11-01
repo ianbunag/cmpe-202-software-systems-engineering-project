@@ -1,6 +1,9 @@
 # Targeted for execution with Ansible 2.21.4.
 ---
-- name: Pull docker-compose.staging.yml from GitHub via SSH git archive
-  shell: >
-    git archive --remote=git@github.com:ianbunag/cmpe-202-software-systems-engineering-project.git HEAD docker-compose.staging.yml | tar -x -O > "{{ staging_dir }}/docker-compose.yml"
-  changed_when: false
+- name: Copy docker-compose.staging.yml to staging directory
+  copy:
+    src: "{{ playbook_dir }}/docker-compose.staging.yml"
+    dest: "{{ staging_dir }}/docker-compose.yml"
+    owner: ubuntu
+    group: ubuntu
+    mode: "0644"
