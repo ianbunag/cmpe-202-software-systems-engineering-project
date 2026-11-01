@@ -8,6 +8,7 @@ import hostRouter from './routes/host.js';
 import adminRouter from './routes/admin.js';
 import examplesRouter from './routes/examples.js';
 import utilitiesRouter from './routes/utilities.js';
+import { getVersion } from './handlers/version.js';
 
 const app = express();
 const port = 3001;
@@ -20,17 +21,7 @@ app.use('/host', hostRouter);
 app.use('/admin', adminRouter);
 app.use('/utilities', utilitiesRouter);
 app.use('/examples', examplesRouter);
-app.get('/health', (req, res) => {
-    res.status(200).json({ status: 'ok' });
-});
-app.get('/version', (req, res) => {
-    res.status(200).json({
-        service: 'backend',
-        version: process.env.npm_package_version || '1.0.0',
-        commitSha: process.env.COMMIT_SHA || 'development',
-        buildTime: process.env.BUILD_TIME || null,
-    });
-});
+app.get('/version', getVersion);
 app.use(notFound);
 app.use(errorHandler);
 

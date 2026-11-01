@@ -77,9 +77,9 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/staging/backend/Dockerfile
+          file: docker/backend/Dockerfile
           push: true
-          tags: ghcr.io/ianbunag/cmpe-202-backend:staging
+          tags: ghcr.io/ianbunag/cmpe-202-backend:latest
           build-args: |
             COMMIT_SHA=${{ github.sha }}
             BUILD_TIME=${{ steps.build_meta.outputs.timestamp }}
@@ -94,7 +94,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/staging/frontend/Dockerfile
+          file: docker/staging-frontend/Dockerfile
           push: true
           tags: ghcr.io/ianbunag/cmpe-202-frontend:staging
           build-args: |
