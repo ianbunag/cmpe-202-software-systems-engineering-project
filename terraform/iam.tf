@@ -170,6 +170,13 @@ data "aws_iam_policy_document" "developer_staging_ec2_access" {
       "ec2:DescribeInstanceTypes",
       "ec2:DescribeSecurityGroups",
       "ec2:DescribeSecurityGroupRules",
+      "ec2:DescribeRouteTables",
+      "ec2:DescribeImages",
+      "ec2:DescribeAddresses",
+      "ec2:DescribeSubnets",
+      "ec2:DescribeVpcs",
+      "ec2:DescribeNetworkInterfaces",
+      "ec2:DescribeAvailabilityZones",
       "cloudfront:ListDistributions",
       "cloudfront:ListInvalidations",
       "acm:ListCertificates"

@@ -212,7 +212,7 @@ resource "cloudflare_dns_record" "staging_frontend_acm_validation" {
   content = each.value.record
   ttl     = 60
   proxied = false
-  comment = "Staging Frontend ACM DNS Validation"
+  comment = local.git_repository
 }
 
 resource "aws_acm_certificate_validation" "staging_frontend" {
@@ -250,7 +250,7 @@ resource "cloudflare_dns_record" "staging_backend_acm_validation" {
   content = each.value.record
   ttl     = 60
   proxied = false
-  comment = "Staging Backend ACM DNS Validation"
+  comment = local.git_repository
 }
 
 resource "aws_acm_certificate_validation" "staging_backend" {
@@ -355,7 +355,7 @@ resource "cloudflare_dns_record" "staging_frontend" {
   content = aws_cloudfront_distribution.staging_frontend.domain_name
   ttl     = 1
   proxied = false
-  comment = "Staging Frontend CloudFront CNAME"
+  comment = local.git_repository
 }
 
 resource "cloudflare_dns_record" "staging_backend" {
@@ -365,33 +365,43 @@ resource "cloudflare_dns_record" "staging_backend" {
   content = aws_cloudfront_distribution.staging_backend.domain_name
   ttl     = 1
   proxied = false
-  comment = "Staging Backend CloudFront CNAME"
+  comment = local.git_repository
 }
 
-resource "terraform_data" "staging_env_reload" {
+resource "terraform_data" "trigger_staging_deploy" {
   input = sha256(aws_secretsmanager_secret_version.staging_env.secret_string)
 
   triggers_replace = [
     sha256(aws_secretsmanager_secret_version.staging_env.secret_string)
   ]
 
-  provisioner "remote-exec" {
-    connection {
-      type        = "ssh"
-      user        = "ubuntu"
-      host        = aws_instance.staging.public_ip
-      private_key = tls_private_key.ci_to_ec2.private_key_openssh
-      timeout     = "2m"
+  provisioner "local-exec" {
+    environment = {
+      TOKEN = var.github_token != null ? var.github_token : ""
     }
-
-    inline = [
-      "if [ -f /usr/local/bin/ansible-docker-user.sh ]; then /usr/local/bin/ansible-docker-user.sh; fi"
-    ]
+    command = <<-EOT
+      AUTH_TOKEN="$${TOKEN:-$${GITHUB_TOKEN:-}}"
+      if [ -n "$AUTH_TOKEN" ]; then
+        echo "Triggering Deploy Staging GitHub Actions workflow via API..."
+        curl -fsSL -X POST \
+          -H "Accept: application/vnd.github+json" \
+          -H "Authorization: Bearer $AUTH_TOKEN" \
+          -H "X-GitHub-Api-Version: 2026-03-10" \
+          https://api.github.com/repos/ianbunag/${local.github_repository_name}/actions/workflows/deploy-staging.yml/dispatches \
+          -d '{"ref":"main"}' || true
+      else
+        echo "Notice: GITHUB_TOKEN not configured; skipping automatic workflow dispatch."
+      fi
+    EOT
   }
 
   depends_on = [
     aws_instance.staging,
-    aws_secretsmanager_secret_version.staging_env
+    aws_secretsmanager_secret_version.staging_env,
+    #  Necessary for triggered action to run.
+    github_actions_secret.staging_ssh_key,
+    github_actions_secret.staging_host,
+    github_actions_secret.staging_frontend_env
   ]
 }
 

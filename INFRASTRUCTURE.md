@@ -77,3 +77,36 @@ Google Maps Platform grants a $200 recurring credit each month (~$6.60/day). To 
 > **Per-User Limits**: You do not need to configure the `* per minute per user` quotas; the global daily and per-minute ceilings above provide 100% of the cost and rate protection.
 >
 > **Safety Guarantee**: When a daily cap is reached, Google immediately returns a quota limit error rather than billing the account, ensuring 100% adherence to the free tier.
+
+---
+
+## 3. GitHub Provider Token (Least-Privilege Fine-Grained PAT)
+
+The Terraform configuration manages GitHub Actions Secrets (`STAGING_SSH_KEY`, `STAGING_HOST`, `STAGING_FRONTEND_ENV`) and the repository deploy key (`github_repository_deploy_key.staging`).
+
+To adhere to the principle of least privilege, generate a scoped **Fine-Grained Personal Access Token** restricted solely to this repository and the exact required permissions:
+
+### Step 1: Create the Fine-Grained Token
+1. Go to GitHub **Settings** &rarr; **Developer Settings** &rarr; **Personal access tokens** &rarr; **[Fine-grained tokens](https://github.com/settings/tokens?type=beta)**.
+2. Click **Generate new token**.
+3. Configure Token Details:
+   - **Token name**: `terraform-cmpe-202`
+   - **Expiration**: Select your preferred duration (e.g., 90 days).
+   - **Resource owner**: `ianbunag`
+4. Under **Repository access**:
+   - Select **Only select repositories**.
+   - Choose: `cmpe-202-software-systems-engineering-project`.
+
+### Step 2: Grant Minimal Permissions
+Under **Repository permissions**, configure only:
+
+| Permission | Access Level | Purpose |
+| :--- | :--- | :--- |
+| **Secrets** | **Read and write** | Required to manage `github_actions_secret` (`STAGING_SSH_KEY`, `STAGING_HOST`, `STAGING_FRONTEND_ENV`) |
+| **Administration** | **Read and write** | Required to manage `github_repository_deploy_key` (`Staging EC2 Git Pull Key`) |
+| **Actions** | **Read and write** | Required to trigger `deploy-staging.yml` workflow dispatch when environment variables change |
+| **Metadata** | *Read-only* | Automatically included by GitHub for all tokens |
+
+*Leave all other repository and account permissions set to **No access**.*
+
+5. Click **Generate token** and copy the generated token (`github_pat_...`).
