@@ -73,6 +73,15 @@ docker compose exec -T backend npm run db:rollback
 
 ---
 
+## Make Container Images Public (One-Time Setup)
+
+Change both packages to **Public** so EC2 can pull them without credentials:
+
+1. **[Backend Package Settings](https://github.com/users/ianbunag/packages/container/package/cmpe-202-backend/settings)** &rarr; **Danger Zone** &rarr; **Change package visibility** &rarr; select **Public**.
+2. **[Frontend Package Settings](https://github.com/users/ianbunag/packages/container/package/cmpe-202-frontend/settings)** &rarr; **Danger Zone** &rarr; **Change package visibility** &rarr; select **Public**.
+
+---
+
 ## CI/CD Deployment
 
 - **Automatic**: Merging to `main` triggers `.github/workflows/deploy-staging.yml`. It runs pre-flight readiness checks, builds and pushes images to GHCR, and deploys via SSH.
