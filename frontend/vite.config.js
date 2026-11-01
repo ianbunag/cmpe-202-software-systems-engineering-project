@@ -7,5 +7,18 @@ export default defineConfig({
     host: true,
     port: 3000,
   },
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'serve-version',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.url === '/version') {
+            req.url = '/version.json'
+          }
+          next()
+        })
+      },
+    },
+  ],
 })

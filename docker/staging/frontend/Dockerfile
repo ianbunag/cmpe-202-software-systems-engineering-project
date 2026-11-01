@@ -3,6 +3,9 @@ WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+ARG COMMIT_SHA=development
+ARG BUILD_TIME=unknown
+RUN echo "{\"service\":\"frontend\",\"version\":\"1.0.0\",\"commitSha\":\"${COMMIT_SHA}\",\"buildTime\":\"${BUILD_TIME}\"}" > public/version.json
 RUN npm run build
 
 FROM nginx:alpine

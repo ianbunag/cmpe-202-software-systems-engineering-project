@@ -12,6 +12,8 @@ import utilitiesRouter from './routes/utilities.js';
 const app = express();
 const port = 3001;
 
+app.set('json spaces', 2);
+
 app.use(cors);
 app.use(express.json());
 app.use('/auth', authRouter);
@@ -22,6 +24,14 @@ app.use('/utilities', utilitiesRouter);
 app.use('/examples', examplesRouter);
 app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok' });
+});
+app.get('/version', (req, res) => {
+    res.status(200).json({
+        service: 'backend',
+        version: process.env.npm_package_version || '1.0.0',
+        commitSha: process.env.COMMIT_SHA || 'development',
+        buildTime: process.env.BUILD_TIME || null,
+    });
 });
 app.use(notFound);
 app.use(errorHandler);

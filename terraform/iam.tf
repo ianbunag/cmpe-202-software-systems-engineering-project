@@ -76,14 +76,22 @@ data "aws_iam_policy_document" "self_manage_mfa" {
 }
 
 resource "aws_iam_policy" "self_manage_mfa" {
-  name        = "developer-self-manage-mfa"
+  name_prefix = "developer-self-manage-mfa-"
   description = "Allows developers to manage their own password, MFA, and view basic account info"
   policy      = data.aws_iam_policy_document.self_manage_mfa.json
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_iam_group_policy_attachment" "developers_self_manage_mfa" {
   group      = aws_iam_group.developers.name
   policy_arn = aws_iam_policy.self_manage_mfa.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 data "aws_iam_policy_document" "enforce_mfa" {
@@ -109,14 +117,22 @@ data "aws_iam_policy_document" "enforce_mfa" {
 }
 
 resource "aws_iam_policy" "enforce_mfa" {
-  name        = "developers-enforce-mfa"
+  name_prefix = "developers-enforce-mfa-"
   description = "Denies all actions except MFA setup until MFA is active"
   policy      = data.aws_iam_policy_document.enforce_mfa.json
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_iam_group_policy_attachment" "developers_enforce_mfa" {
   group      = aws_iam_group.developers.name
   policy_arn = aws_iam_policy.enforce_mfa.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_iam_group_policy_attachment" "developers_rds_readonly" {
@@ -149,14 +165,22 @@ data "aws_iam_policy_document" "secrets_readonly" {
 }
 
 resource "aws_iam_policy" "secrets_readonly" {
-  name        = "developers-secrets-readonly"
+  name_prefix = "developers-secrets-readonly-"
   description = "Allows developers to view credentials in Secrets Manager without modifying them"
   policy      = data.aws_iam_policy_document.secrets_readonly.json
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_iam_group_policy_attachment" "developers_secrets_readonly" {
   group      = aws_iam_group.developers.name
   policy_arn = aws_iam_policy.secrets_readonly.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 data "aws_iam_policy_document" "developer_staging_ec2_access" {
@@ -246,14 +270,22 @@ data "aws_iam_policy_document" "developer_staging_ec2_access" {
 }
 
 resource "aws_iam_policy" "developer_staging_ec2_access" {
-  name        = "developers-staging-ec2-access"
+  name_prefix = "developers-staging-ec2-access-"
   description = "Allows developers to view, start/stop, and connect via EC2 Instance Connect to the staging EC2 instance, and denies termination"
   policy      = data.aws_iam_policy_document.developer_staging_ec2_access.json
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_iam_group_policy_attachment" "developers_staging_ec2_access" {
   group      = aws_iam_group.developers.name
   policy_arn = aws_iam_policy.developer_staging_ec2_access.arn
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 data "aws_iam_policy_document" "staging_ec2_assume_role" {
@@ -288,9 +320,13 @@ data "aws_iam_policy_document" "staging_ec2_secrets" {
 }
 
 resource "aws_iam_role_policy" "staging_ec2_secrets" {
-  name   = "${local.slug}-staging-ec2-secrets-policy"
-  role   = aws_iam_role.staging_ec2.id
-  policy = data.aws_iam_policy_document.staging_ec2_secrets.json
+  name_prefix = "${local.slug}-staging-ec2-secrets-"
+  role        = aws_iam_role.staging_ec2.id
+  policy      = data.aws_iam_policy_document.staging_ec2_secrets.json
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_iam_instance_profile" "staging_ec2" {
