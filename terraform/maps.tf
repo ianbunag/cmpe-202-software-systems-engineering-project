@@ -55,7 +55,7 @@ resource "google_apikeys_key" "maps_prod" {
   restrictions {
     browser_key_restrictions {
       allowed_referrers = [
-        "https://${local.domain}/*",
+        "https://${local.prod_domain}/*",
         "https://${local.staging_domain}/*",
       ]
     }

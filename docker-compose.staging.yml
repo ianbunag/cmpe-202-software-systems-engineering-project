@@ -5,7 +5,7 @@ services:
     image: ghcr.io/ianbunag/cmpe-202-frontend:staging
     build:
       context: .
-      dockerfile: docker/staging/frontend/Dockerfile
+      dockerfile: docker/staging-frontend/Dockerfile
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -13,10 +13,10 @@ services:
       - "3000:80"
 
   backend:
-    image: ghcr.io/ianbunag/cmpe-202-backend:staging
+    image: ghcr.io/ianbunag/cmpe-202-backend:latest
     build:
       context: .
-      dockerfile: docker/staging/backend/Dockerfile
+      dockerfile: docker/backend/Dockerfile
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true

@@ -150,7 +150,8 @@ data "aws_iam_policy_document" "secrets_readonly" {
     ]
     resources = [
       local.db_secret_arn,
-      aws_secretsmanager_secret.staging_env.arn
+      aws_secretsmanager_secret.staging_env.arn,
+      aws_secretsmanager_secret.production_env.arn
     ]
   }
 
@@ -183,7 +184,7 @@ resource "aws_iam_group_policy_attachment" "developers_secrets_readonly" {
   }
 }
 
-data "aws_iam_policy_document" "developer_staging_ec2_access" {
+data "aws_iam_policy_document" "developer_access" {
   statement {
     sid    = "AllowConsoleDiscovery"
     effect = "Allow"
@@ -199,6 +200,12 @@ data "aws_iam_policy_document" "developer_staging_ec2_access" {
       "ec2:DescribeAddresses",
       "ec2:DescribeSubnets",
       "ec2:DescribeVpcs",
+      "ec2:DescribeVpcAttribute",
+      "ec2:DescribeInternetGateways",
+      "ec2:DescribeNatGateways",
+      "ec2:DescribeVpcEndpoints",
+      "ec2:DescribeNetworkAcls",
+      "ec2:DescribeDhcpOptions",
       "ec2:DescribeNetworkInterfaces",
       "ec2:DescribeAvailabilityZones",
       "cloudfront:ListDistributions",
@@ -269,19 +276,19 @@ data "aws_iam_policy_document" "developer_staging_ec2_access" {
   }
 }
 
-resource "aws_iam_policy" "developer_staging_ec2_access" {
-  name_prefix = "developers-staging-ec2-access-"
-  description = "Allows developers to view, start/stop, and connect via EC2 Instance Connect to the staging EC2 instance, and denies termination"
-  policy      = data.aws_iam_policy_document.developer_staging_ec2_access.json
+resource "aws_iam_policy" "developer_access" {
+  name_prefix = "developers-access-"
+  description = "Allows developers to discover cloud infrastructure, view networking and certificates, and manage the staging EC2 instance"
+  policy      = data.aws_iam_policy_document.developer_access.json
 
   lifecycle {
     create_before_destroy = true
   }
 }
 
-resource "aws_iam_group_policy_attachment" "developers_staging_ec2_access" {
+resource "aws_iam_group_policy_attachment" "developers_access" {
   group      = aws_iam_group.developers.name
-  policy_arn = aws_iam_policy.developer_staging_ec2_access.arn
+  policy_arn = aws_iam_policy.developer_access.arn
 
   lifecycle {
     create_before_destroy = true
