@@ -228,7 +228,7 @@ resource "terraform_data" "frontend_deploy" {
       }
 
       wait_for_workflow "build-production-frontend.yml" "Production Frontend Build"
-      wait_for_workflow "deploy-staging.yml" "Backend Build"
+      wait_for_workflow "build-backend.yml" "Backend Container Build"
 
       echo "Querying GitHub Actions for the latest 'frontend-production-dist' artifact..."
       ARTIFACT_ID=$(curl -s \
