@@ -67,6 +67,7 @@ VITE_APP_NAME=BAYJbnb
 VITE_COMPANY_NAME=BAYJ, Inc.
 VITE_CONTACT_EMAIL=contact.bayjbnb@ianbunag.dev
 VITE_PRIVACY_EMAIL=privacy.bayjbnb@ianbunag.dev
+VITE_GOOGLE_MAPS_API_KEY=${google_apikeys_key.maps_prod.key_string}
 EOT
 }
 
