@@ -217,12 +217,13 @@ data "aws_iam_policy_document" "developer_access" {
   }
 
   statement {
-    sid    = "AllowCloudFrontReadOnly"
+    sid    = "AllowCloudFrontAccess"
     effect = "Allow"
     actions = [
       "cloudfront:GetDistribution",
       "cloudfront:GetDistributionConfig",
-      "cloudfront:GetInvalidation"
+      "cloudfront:GetInvalidation",
+      "cloudfront:CreateInvalidation"
     ]
     resources = [
       aws_cloudfront_distribution.staging_frontend.arn,

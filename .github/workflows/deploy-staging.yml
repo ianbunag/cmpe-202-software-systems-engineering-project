@@ -51,8 +51,8 @@ jobs:
           echo "Staging environment is active, reachable, and ready for deployment."
           echo "is_active=true" >> $GITHUB_OUTPUT
 
-  build-and-push-images:
-    name: Build & Push Docker Images to GHCR
+  build-staging-frontend:
+    name: Build & Push Staging Frontend Image to GHCR
     if: github.repository_owner == 'ianbunag'
     runs-on: ubuntu-latest
     steps:
@@ -73,17 +73,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push Backend image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/backend/Dockerfile
-          push: true
-          tags: ghcr.io/ianbunag/cmpe-202-backend:latest
-          build-args: |
-            COMMIT_SHA=${{ github.sha }}
-            BUILD_TIME=${{ steps.build_meta.outputs.timestamp }}
-
       - name: Write Frontend .env file
         run: |
           if [ -n "${{ secrets.STAGING_FRONTEND_ENV }}" ]; then
@@ -101,9 +90,25 @@ jobs:
             COMMIT_SHA=${{ github.sha }}
             BUILD_TIME=${{ steps.build_meta.outputs.timestamp }}
 
+  wait-for-backend-build:
+    name: Wait for Backend Build
+    if: github.repository_owner == 'ianbunag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Watch Backend Container Build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "Checking backend container build status for commit ${{ github.sha }}..."
+          RUN_ID=$(gh run list --workflow=build-backend.yml --commit=${{ github.sha }} --json databaseId --jq '.[0].databaseId')
+          if [ -n "$RUN_ID" ] && [ "$RUN_ID" != "null" ]; then
+            echo "Waiting for build-backend run $RUN_ID to complete..."
+            gh run watch "$RUN_ID" --exit-status
+          fi
+
   deploy-to-ec2:
     name: Deploy to Staging EC2
-    needs: [check-staging-environment, build-and-push-images]
+    needs: [check-staging-environment, build-staging-frontend, wait-for-backend-build]
     if: github.repository_owner == 'ianbunag' && needs.check-staging-environment.outputs.is_active == 'true'
     runs-on: ubuntu-latest
     steps:
