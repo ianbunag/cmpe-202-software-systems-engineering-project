@@ -210,7 +210,8 @@ data "aws_iam_policy_document" "developer_access" {
       "ec2:DescribeAvailabilityZones",
       "cloudfront:ListDistributions",
       "cloudfront:ListInvalidations",
-      "acm:ListCertificates"
+      "acm:ListCertificates",
+      "s3:ListAllMyBuckets"
     ]
     resources = ["*"]
   }
@@ -225,7 +226,8 @@ data "aws_iam_policy_document" "developer_access" {
     ]
     resources = [
       aws_cloudfront_distribution.staging_frontend.arn,
-      aws_cloudfront_distribution.staging_backend.arn
+      aws_cloudfront_distribution.staging_backend.arn,
+      aws_cloudfront_distribution.prod_frontend.arn
     ]
   }
 
@@ -238,7 +240,22 @@ data "aws_iam_policy_document" "developer_access" {
     ]
     resources = [
       aws_acm_certificate.staging_frontend.arn,
-      aws_acm_certificate.staging_backend.arn
+      aws_acm_certificate.staging_backend.arn,
+      aws_acm_certificate.prod_frontend.arn
+    ]
+  }
+
+  statement {
+    sid    = "AllowS3FrontendReadOnly"
+    effect = "Allow"
+    actions = [
+      "s3:GetBucketLocation",
+      "s3:ListBucket",
+      "s3:GetObject"
+    ]
+    resources = [
+      aws_s3_bucket.prod_frontend.arn,
+      "${aws_s3_bucket.prod_frontend.arn}/*"
     ]
   }
 

@@ -84,3 +84,23 @@ This document tracks architectural and design decisions made by Team BAYJ, captu
 - **Trade-offs:**
   - Raw SQL migrations are coupled to the MySQL dialect rather than being database-agnostic (acceptable given our AWS RDS MySQL and local MySQL 8.4 stack).
   - Schema changes must be written as explicit raw SQL rather than auto-generated through schema builder methods.
+
+---
+
+## Hybrid Production Deployment: Manual Local Terraform Orchestration with CI-Isolated Builds and Migrations
+
+- **Date:** 11/01/2026
+- **Status:** Accepted
+- **Context:** The production environment incurs continuous AWS compute and Application Load Balancer costs if kept running indefinitely. Furthermore, building production assets and executing database migrations directly on individual developer workstations introduces machine-specific discrepancies (Node.js versions, OS variations, build tool drift, and local secret leakage).
+- **Decision:**
+  1. **Manual Local Terraform Deployment:** Production cloud infrastructure is provisioned and managed manually from the local workstation via Terraform (`terraform apply`), controlled by an on/off toggle (`enable_production`) so that the fleet is spun up only when needed (for demos, grading, and testing) and kept off to eliminate unnecessary AWS charges.
+  2. **CI-Isolated Frontend Builds:** Production frontend static assets are compiled in GitHub Actions on push to `main` and published as versioned CI build artifacts. During production deployment, Terraform downloads the verified CI artifact and syncs it to AWS S3, ensuring zero dependence on local developer build environments.
+  3. **CI-Isolated Database Migrations:** Production schema migrations are executed through a dedicated GitHub Actions workflow (`db-migrate.yml`) rather than running directly from developer laptops. Terraform triggers this workflow via the GitHub API upon detecting migration file changes, ensuring consistent execution and centralized audit logging.
+- **Rationale:**
+  - **Cost Optimization:** Automatically provisioning production on every push would leave the Application Load Balancer and multi-AZ container tasks running 24/7, incurring continuous AWS charges. Local Terraform orchestration gives complete control over running costs.
+  - **Environment Independence & Reproducibility:** Compiling frontend bundles and running Knex migrations inside deterministic GitHub Actions Ubuntu runners guarantees that builds are free from local developer workstation quirks (differing OS, Node versions, local `.env` pollution, or dirty `node_modules`).
+  - **Security & Least Privilege:** Developers do not need production database master passwords or production secrets stored on their personal workstations; GitHub Actions handles migration execution securely using protected repository secrets.
+- **Trade-offs:**
+  - Production deployments require a two-step flow (merge to `main` to trigger CI builds, then run `terraform apply` locally).
+  - Syncing the frontend artifact requires downloading the zip from GitHub Actions during deployment.
+
