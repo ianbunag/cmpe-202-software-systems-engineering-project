@@ -27,36 +27,47 @@ mkdir -p /etc/ssh
 ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> /etc/ssh/ssh_known_hosts 2>/dev/null || true
 chmod 644 /etc/ssh/ssh_known_hosts || true
 
-# 5. Setup single shared SSH directory in /home/ubuntu/.ssh
-install -d -m 755 -o ubuntu -g ubuntu /home/ubuntu/.ssh
+# 5. Setup SSH directories
+install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
+install -d -m 700 -o root -g root /root/.ssh
 
 # Inject CI runner public key into ubuntu user
 echo "${CI_RUNNER_PUBLIC_KEY}" >> /home/ubuntu/.ssh/authorized_keys
 chmod 600 /home/ubuntu/.ssh/authorized_keys
 chown ubuntu:ubuntu /home/ubuntu/.ssh/authorized_keys
 
-# Retrieve GitHub deploy private key securely into ubuntu directory (owned by root:ubuntu, mode 640)
+# Retrieve GitHub deploy private key securely into /root/.ssh/id_ed25519
 for i in {1..10}; do
     if aws secretsmanager get-secret-value \
         --secret-id "${DEPLOYER_KEY_SECRET_NAME}" \
         --region "${AWS_REGION}" \
         --query SecretString \
-        --output text > /home/ubuntu/.ssh/id_ed25519; then
+        --output text > /root/.ssh/id_ed25519; then
         break
     fi
     sleep 2
 done
 
-chown root:ubuntu /home/ubuntu/.ssh/id_ed25519
-chmod 640 /home/ubuntu/.ssh/id_ed25519
+chmod 600 /root/.ssh/id_ed25519
+chown root:root /root/.ssh/id_ed25519
 
-# Both root and ubuntu reuse this single key
-export GIT_SSH_COMMAND="ssh -i /home/ubuntu/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new"
+# Provide ubuntu with its own copy (mode 0600, owned by ubuntu)
+cp /root/.ssh/id_ed25519 /home/ubuntu/.ssh/id_ed25519
+chmod 600 /home/ubuntu/.ssh/id_ed25519
+chown ubuntu:ubuntu /home/ubuntu/.ssh/id_ed25519
 
-# 6. Configure Ansible log in /tmp accessible to all users
+# Populate per-user known_hosts from system-wide file
+cp /etc/ssh/ssh_known_hosts /root/.ssh/known_hosts
+cp /etc/ssh/ssh_known_hosts /home/ubuntu/.ssh/known_hosts
+chmod 644 /root/.ssh/known_hosts /home/ubuntu/.ssh/known_hosts
+chown root:root /root/.ssh/known_hosts
+chown ubuntu:ubuntu /home/ubuntu/.ssh/known_hosts
+
+# 6. Configure Ansible log and SSH in /tmp accessible to all users
 touch /tmp/ansible.log
 chmod 666 /tmp/ansible.log
 export ANSIBLE_LOG_PATH=/tmp/ansible.log
+export GIT_SSH_COMMAND="ssh -i /root/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
 
 # 7. Execute system bootstrap playbook via ansible-pull
 ansible-pull -U "${GIT_REPOSITORY}" ansible-playbook.yml || true

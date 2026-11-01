@@ -109,7 +109,10 @@
     group: ubuntu
     mode: "0755"
 
-- name: Pull convenience runner script for developers from git repo
-  shell: >
-    git archive --remote=git@github.com:ianbunag/cmpe-202-software-systems-engineering-project.git HEAD terraform/scripts/ansible-docker-user.sh | tar -x -O > /usr/local/bin/ansible-docker-user.sh && chmod 755 /usr/local/bin/ansible-docker-user.sh
-  changed_when: false
+- name: Install convenience runner script for developers
+  copy:
+    src: "{{ playbook_dir }}/terraform/scripts/ansible-docker-user.sh"
+    dest: /usr/local/bin/ansible-docker-user.sh
+    owner: root
+    group: root
+    mode: "0755"

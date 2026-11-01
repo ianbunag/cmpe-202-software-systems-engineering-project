@@ -369,10 +369,14 @@ resource "cloudflare_dns_record" "staging_backend" {
 }
 
 resource "terraform_data" "trigger_staging_deploy" {
-  input = sha256(aws_secretsmanager_secret_version.staging_env.secret_string)
+  input = sha256(join("", [
+    aws_secretsmanager_secret_version.staging_env.secret_string,
+    github_actions_secret.staging_frontend_env.value
+  ]))
 
   triggers_replace = [
-    sha256(aws_secretsmanager_secret_version.staging_env.secret_string)
+    sha256(aws_secretsmanager_secret_version.staging_env.secret_string),
+    sha256(github_actions_secret.staging_frontend_env.value)
   ]
 
   provisioner "local-exec" {
