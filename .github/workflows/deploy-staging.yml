@@ -76,6 +76,9 @@ jobs:
           file: docker/staging/backend/Dockerfile
           push: true
           tags: ghcr.io/ianbunag/cmpe-202-backend:staging
+          build-args: |
+            COMMIT_SHA=${{ github.sha }}
+            BUILD_TIME=${{ github.event.head_commit.timestamp || '' }}
 
       - name: Write Frontend .env file
         run: |
@@ -90,6 +93,9 @@ jobs:
           file: docker/staging/frontend/Dockerfile
           push: true
           tags: ghcr.io/ianbunag/cmpe-202-frontend:staging
+          build-args: |
+            COMMIT_SHA=${{ github.sha }}
+            BUILD_TIME=${{ github.event.head_commit.timestamp || '' }}
 
   deploy-to-ec2:
     name: Deploy to Staging EC2
