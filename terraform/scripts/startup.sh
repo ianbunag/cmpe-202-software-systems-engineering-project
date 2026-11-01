@@ -8,12 +8,12 @@ exec > >(tee -a /var/log/user-data.log | logger -t user-data -s 2>/dev/console) 
 export HOME="$${HOME:-/root}"
 export PATH="$HOME/.local/bin:$PATH"
 
-# 2. Bootstrap pipx, Ansible, and AWS CLI via apt
-if ! command -v ansible >/dev/null 2>&1; then
+# 2. Bootstrap pipx, Ansible, and AWS CLI globally for all users
+if ! command -v ansible-pull >/dev/null 2>&1; then
     apt-get update
     apt-get install -y pipx unzip curl git awscli
-    pipx ensurepath
-    pipx install --include-deps ansible
+    PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install --include-deps ansible
+    chmod -R 755 /opt/pipx
 fi
 
 # 3. Ensure AWS CLI is present
