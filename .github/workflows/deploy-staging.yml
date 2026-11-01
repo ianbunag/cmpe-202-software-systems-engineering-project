@@ -53,8 +53,7 @@ jobs:
 
   build-and-push-images:
     name: Build & Push Docker Images to GHCR
-    needs: check-staging-environment
-    if: github.repository_owner == 'ianbunag' && needs.check-staging-environment.outputs.is_active == 'true'
+    if: github.repository_owner == 'ianbunag'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -80,7 +79,9 @@ jobs:
 
       - name: Write Frontend .env file
         run: |
-          echo "${{ secrets.STAGING_FRONTEND_ENV }}" > frontend/.env
+          if [ -n "${{ secrets.STAGING_FRONTEND_ENV }}" ]; then
+            echo "${{ secrets.STAGING_FRONTEND_ENV }}" > frontend/.env
+          fi
 
       - name: Build and push Frontend image
         uses: docker/build-push-action@v6

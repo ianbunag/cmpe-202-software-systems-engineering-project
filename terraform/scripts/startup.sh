@@ -22,12 +22,21 @@ if ! command -v aws >/dev/null 2>&1; then
     apt-get install -y awscli
 fi
 
-# 4. Inject deployer keys into ubuntu user
-install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
-echo "${CI_RUNNER_PUBLIC_KEY}" >> /home/ubuntu/.ssh/authorized_keys
+# 4. Configure GitHub host verification system-wide
+mkdir -p /etc/ssh
+ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> /etc/ssh/ssh_known_hosts 2>/dev/null || true
+chmod 644 /etc/ssh/ssh_known_hosts || true
 
-# Retrieve GitHub deploy private key securely from AWS Secrets Manager
-for i in {1..5}; do
+# 5. Setup single shared SSH directory in /home/ubuntu/.ssh
+install -d -m 755 -o ubuntu -g ubuntu /home/ubuntu/.ssh
+
+# Inject CI runner public key into ubuntu user
+echo "${CI_RUNNER_PUBLIC_KEY}" >> /home/ubuntu/.ssh/authorized_keys
+chmod 600 /home/ubuntu/.ssh/authorized_keys
+chown ubuntu:ubuntu /home/ubuntu/.ssh/authorized_keys
+
+# Retrieve GitHub deploy private key securely into ubuntu directory (owned by root:ubuntu, mode 640)
+for i in {1..10}; do
     if aws secretsmanager get-secret-value \
         --secret-id "${DEPLOYER_KEY_SECRET_NAME}" \
         --region "${AWS_REGION}" \
@@ -38,15 +47,11 @@ for i in {1..5}; do
     sleep 2
 done
 
-chmod 600 /home/ubuntu/.ssh/authorized_keys /home/ubuntu/.ssh/id_ed25519
-ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> /home/ubuntu/.ssh/known_hosts 2>/dev/null || true
-chmod 644 /home/ubuntu/.ssh/known_hosts || true
-chown -R ubuntu:ubuntu /home/ubuntu/.ssh
+chown root:ubuntu /home/ubuntu/.ssh/id_ed25519
+chmod 640 /home/ubuntu/.ssh/id_ed25519
 
-# 5. Configure root to reuse ubuntu user's SSH keys
-cp -r /home/ubuntu/.ssh /root/.ssh
-chown -R root:root /root/.ssh
-export GIT_SSH_COMMAND="ssh -i /root/.ssh/id_ed25519 -o UserKnownHostsFile=/root/.ssh/known_hosts"
+# Both root and ubuntu reuse this single key
+export GIT_SSH_COMMAND="ssh -i /home/ubuntu/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new"
 
 # 6. Configure Ansible log in /tmp accessible to all users
 touch /tmp/ansible.log
