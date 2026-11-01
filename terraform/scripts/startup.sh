@@ -1,6 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
+# Redirect stdout & stderr to /var/log/user-data.log and the EC2 System Log serial console (/dev/console)
+exec > >(tee -a /var/log/user-data.log | logger -t user-data -s 2>/dev/console) 2>&1
+
 # 1. Environment and PATH setup
 export HOME="$${HOME:-/root}"
 export PATH="$HOME/.local/bin:$PATH"
@@ -19,7 +22,7 @@ if ! command -v aws >/dev/null 2>&1; then
     apt-get install -y awscli
 fi
 
-# 4. Inject CI runner public key into ubuntu user
+# 4. Inject deployer keys into ubuntu user
 install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
 echo "${CI_RUNNER_PUBLIC_KEY}" >> /home/ubuntu/.ssh/authorized_keys
 

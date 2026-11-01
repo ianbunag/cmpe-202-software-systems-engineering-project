@@ -37,7 +37,11 @@ docker compose logs -f mysql
 
 ### Deployment & Bootstrap Logs
 ```bash
+# Ansible deployments
 tail -f /tmp/ansible.log
+
+# Instance bootstrap / startup script
+tail -f /var/log/user-data.log
 ```
 
 ---
