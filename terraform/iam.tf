@@ -210,6 +210,7 @@ data "aws_iam_policy_document" "developer_access" {
       "ec2:DescribeAvailabilityZones",
       "cloudfront:ListDistributions",
       "cloudfront:ListInvalidations",
+      "cloudfront:ListFunctions",
       "acm:ListCertificates",
       "s3:ListAllMyBuckets",
       "ecs:ListClusters",
@@ -251,6 +252,18 @@ data "aws_iam_policy_document" "developer_access" {
     ]
     resources = [
       aws_cloudfront_distribution.prod_frontend.arn
+    ]
+  }
+
+  statement {
+    sid    = "AllowCloudFrontFunctionReadOnly"
+    effect = "Allow"
+    actions = [
+      "cloudfront:DescribeFunction",
+      "cloudfront:GetFunction"
+    ]
+    resources = [
+      aws_cloudfront_function.prod_frontend_rewrite.arn
     ]
   }
 
