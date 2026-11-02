@@ -187,19 +187,6 @@ resource "cloudflare_dns_record" "prod_frontend" {
   comment = local.git_repository
 }
 
-resource "github_actions_secret" "prod_frontend_env" {
-  repository  = local.github_repository_name
-  secret_name = "PROD_FRONTEND_ENV"
-  value       = <<-EOT
-VITE_API_BASE_URL=https://${local.prod_backend_domain}
-VITE_APP_NAME=BAYJbnb
-VITE_COMPANY_NAME=BAYJ, Inc.
-VITE_CONTACT_EMAIL=contact.${local.prod_domain}
-VITE_PRIVACY_EMAIL=privacy.${local.prod_domain}
-VITE_GOOGLE_MAPS_API_KEY=${google_apikeys_key.maps_prod.key_string}
-EOT
-}
-
 data "http" "latest_frontend_artifact" {
   url = "https://api.github.com/repos/ianbunag/${local.github_repository_name}/actions/artifacts?name=frontend-production-dist&per_page=1"
 

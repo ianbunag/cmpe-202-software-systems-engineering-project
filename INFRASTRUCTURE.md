@@ -110,3 +110,13 @@ Under **Repository permissions**, configure only:
 *Leave all other repository and account permissions set to **No access**.*
 
 5. Click **Generate token** and copy the generated token (`github_pat_...`).
+
+---
+
+## 4. GitHub Container Registry (GHCR) Public Visibility (One-Time Setup)
+
+Both Staging (EC2 Docker Compose) and Production (AWS ECS Fargate via OCI manifest lookups) pull container images anonymously without requiring registry credentials. Set package visibility to **Public**:
+
+1. **[Backend Package Settings](https://github.com/users/ianbunag/packages/container/package/cmpe-202-backend/settings)** &rarr; **Danger Zone** &rarr; **Change package visibility** &rarr; select **Public**.
+2. **[Frontend Package Settings](https://github.com/users/ianbunag/packages/container/package/cmpe-202-frontend/settings)** &rarr; **Danger Zone** &rarr; **Change package visibility** &rarr; select **Public**.
+

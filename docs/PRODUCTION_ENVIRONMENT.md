@@ -1,45 +1,83 @@
 # Production Environment
 
-## CDN Cache Invalidation
+## URLs
 
-Cloudflare DNS records for `bayjbnb.ianbunag.dev` operate with `proxied = false` (DNS-only routing). All global edge caching is handled by **AWS CloudFront**.
+| Component | URL | Notes |
+| :--- | :--- | :--- |
+| **Frontend** | [https://bayjbnb.ianbunag.dev](https://bayjbnb.ianbunag.dev) | React Vite SPA via AWS S3 & CloudFront CDN |
+| **Backend** | [https://bayjbnb-api.ianbunag.dev](https://bayjbnb-api.ianbunag.dev) | Express API on AWS ECS Fargate tasks behind Application Load Balancer |
+| **Database** | `rds.bayjbnb.ianbunag.dev` | Managed AWS RDS MySQL 8.4 instance |
 
-Developers in the `developers` IAM group have permissions (`cloudfront:CreateInvalidation`) to purge edge caches whenever new frontend assets are released.
+---
 
-### 1. Invalidate via AWS Management Console
+## Master Killswitch (`enable_production`)
 
-1. Navigate to **CloudFront** &rarr; **Distributions**.
-2. Select **`bayjbnb-prod-frontend-cf`** (`bayjbnb.ianbunag.dev`).
-3. Select the **Invalidations** tab &rarr; Click **Create invalidation**.
-4. In **Object paths**, enter:
-   ```text
-   /*
-   ```
-5. Click **Create invalidation**. (Processing finishes in ~15–30 seconds).
+Production infrastructure is governed by the `enable_production` flag defined in [`terraform/locals.tf`](../terraform/locals.tf):
+
+```hcl
+locals {
+  enable_production = true
+}
+```
+
+- **`enable_production = false`**: Acts as a **master killswitch**. Running `terraform apply` cleanly tears down all production compute resources (ECS Fargate tasks, ECS Cluster, Application Load Balancer, Target Groups, Auto Scaling policies, and Cloudflare DNS records) reducing production compute cost to **$0.00**. Base networking (VPC/subnets), shared RDS, and Secrets Manager shells are preserved.
+- **`enable_production = true`**: Re-provisions and restores the complete production stack with desired capacity.
+
+---
+
+## CI/CD & Deployment Model
+
+> [!IMPORTANT]
+> **Builds on merge to `main` are NEVER automatically deployed to production.**
+> Production releases require an intentional Terraform deployment (`terraform apply`).
+
+### 1. Build Workflows (Run on Merge to `main`)
+
+| Workflow | Trigger | Artifact / Output | Deployment |
+| :--- | :--- | :--- | :--- |
+| **`build-backend.yml`** | Push/merge to `main` with changes in `backend/**` | Container image tagged `latest` pushed to GitHub Container Registry (`ghcr.io/ianbunag/cmpe-202-backend:latest`) | **Never automatically deployed.** Pushed to registry only. |
+| **`build-production-frontend.yml`** | Push/merge to `main` with changes in `frontend/**` | Compiled Vite production distribution artifact uploaded as `frontend-production-dist` | **Never automatically deployed.** Uploaded as CI artifact only. |
+
+### 2. Manual Deployment via Terraform (`terraform apply`)
+
+Production deployments are performed intentionally by running Terraform from the deployment workstation or bastion:
+
+1. **Backend Deployment**:
+   - Terraform queries the OCI registry at `ghcr.io` for the latest immutable digest (`@sha256:...`) of `cmpe-202-backend:latest` anonymously without PAT dependencies.
+   - If a new digest is found, Terraform updates `aws_ecs_task_definition.prod_backend`.
+   - AWS ECS initiates a zero-downtime rolling update, deploying new Fargate tasks, waiting for them to pass the `/version` health checks, and draining old tasks.
+
+2. **Frontend Deployment**:
+   - Terraform checks the latest `frontend-production-dist` artifact from GitHub Actions.
+   - It compares `commitSha` and `buildTime` in `version.json` against the current S3 deployment to avoid redundant uploads.
+   - If changed, it syncs the compiled assets to S3 with `--delete` (pruning orphaned files) and automatically dispatches a CloudFront cache invalidation (`/*`).
 
 ---
 
 ## Database Migrations
 
-Production database migrations are decoupled from git pushes and execute against the shared RDS instance via GitHub Actions.
+Production database migrations target the shared RDS instance (`rds.bayjbnb.ianbunag.dev`) via the `.github/workflows/db-migrate.yml` workflow.
 
-### Triggering Migrations Manually
+### Triggering Mechanisms
 
-1. Navigate to **GitHub Actions** &rarr; **Database Migrations**.
-2. Click **Run workflow**:
-   - **NPM migration command to execute**: Select one of:
-     - `db:migrate:all` (default — runs all pending migrations)
-     - `db:migrate` (runs the next single migration)
-     - `db:rollback` (rolls back the latest migration batch)
-3. Click **Run workflow**.
-
-> [!NOTE]
-> The workflow runs in `backend/` using the production database credentials configured in repository secrets (`PROD_DB_ENV`). When new migration files are added under `backend/migrations/`, running `terraform apply` also detects file hash changes and dispatches `db-migrate.yml` automatically.
+- **Automatic via Terraform (`terraform apply`)**:
+  `terraform_data.db_migrations` tracks the SHA256 hash of all migration files under `backend/migrations/*.js`. When any migration file is added or changed, running `terraform apply` automatically dispatches `db-migrate.yml` via the GitHub Actions API with `db:migrate:all`.
+- **Manual via GitHub Actions UI**:
+  1. Navigate to **GitHub Actions** &rarr; **Database Migrations**.
+  2. Click **Run workflow**:
+     - Choose command: `db:migrate:all` (default), `db:migrate`, or `db:rollback`.
+  3. Click **Run workflow**.
 
 ---
 
-## CI/CD & Deployments
+## CDN Cache Invalidation
 
-- **Frontend Build**: Triggered on push to `main` via `.github/workflows/build-production-frontend.yml`. Compiles the React SPA and uploads the distribution artifact.
-- **Backend Build**: Triggered on push to `main` via `.github/workflows/build-backend.yml`. Packages container images to GitHub Container Registry (`ghcr.io/ianbunag/cmpe-202-backend:latest`).
-- **Infrastructure & Sync**: Managed via Terraform in `terraform/`. Frontend deployment syncs artifacts to the S3 bucket with `--delete` flag to prune orphaned assets and triggers cache invalidation.
+All edge caching for `bayjbnb.ianbunag.dev` is managed by AWS CloudFront. In addition to automatic invalidations triggered by Terraform frontend deployments, developers can manually purge caches:
+
+### Invalidate via AWS Management Console
+
+1. Navigate to **CloudFront** &rarr; **Distributions**.
+2. Select **`bayjbnb-prod-frontend-cf`** (`bayjbnb.ianbunag.dev`).
+3. Select the **Invalidations** tab &rarr; Click **Create invalidation**.
+4. In **Object paths**, enter `/*`.
+5. Click **Create invalidation**.

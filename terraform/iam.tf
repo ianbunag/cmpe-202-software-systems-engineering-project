@@ -250,8 +250,6 @@ data "aws_iam_policy_document" "developer_access" {
       "cloudfront:CreateInvalidation"
     ]
     resources = [
-      aws_cloudfront_distribution.staging_frontend.arn,
-      aws_cloudfront_distribution.staging_backend.arn,
       aws_cloudfront_distribution.prod_frontend.arn
     ]
   }
