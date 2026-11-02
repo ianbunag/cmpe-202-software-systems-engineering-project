@@ -69,6 +69,20 @@ resource "aws_acm_certificate_validation" "prod_frontend" {
   validation_record_fqdns = [for record in cloudflare_dns_record.prod_frontend_acm_validation : record.name]
 }
 
+resource "aws_cloudfront_function" "prod_frontend_rewrite" {
+  name    = "${local.slug}-prod-frontend-rewrite"
+  runtime = "cloudfront-js-2.0"
+  comment = "Rewrite /version to /version.json for production frontend"
+  publish = true
+  code    = <<-EOT
+function handler(event) {
+    var request = event.request;
+    request.uri = '/version.json';
+    return request;
+}
+EOT
+}
+
 resource "aws_cloudfront_distribution" "prod_frontend" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -79,6 +93,21 @@ resource "aws_cloudfront_distribution" "prod_frontend" {
     domain_name              = aws_s3_bucket.prod_frontend.bucket_regional_domain_name
     origin_id                = "s3-prod-frontend"
     origin_access_control_id = aws_cloudfront_origin_access_control.prod_frontend.id
+  }
+
+  ordered_cache_behavior {
+    path_pattern           = "/version"
+    target_origin_id       = "s3-prod-frontend"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+    cached_methods         = ["GET", "HEAD"]
+    compress               = true
+    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.prod_frontend_rewrite.arn
+    }
   }
 
   default_cache_behavior {
@@ -171,24 +200,31 @@ VITE_GOOGLE_MAPS_API_KEY=${google_apikeys_key.maps_prod.key_string}
 EOT
 }
 
+data "http" "latest_frontend_artifact" {
+  url = "https://api.github.com/repos/ianbunag/${local.github_repository_name}/actions/artifacts?name=frontend-production-dist&per_page=1"
+
+  request_headers = {
+    Accept        = "application/vnd.github+json"
+    Authorization = "Bearer ${var.github_token}"
+  }
+}
+
+locals {
+  # Commit SHA from the latest completed successful build in GitHub Actions
+  latest_frontend_build_sha = try(
+    jsondecode(data.http.latest_frontend_artifact.response_body).artifacts[0].workflow_run.head_sha,
+    ""
+  )
+}
+
 resource "terraform_data" "frontend_deploy" {
+  input = local.latest_frontend_build_sha
+
   triggers_replace = [
-    # Re-deploys frontend assets to initialize an empty bucket if recreated or replaced
-    aws_s3_bucket.prod_frontend.id,
-    # Re-syncs and invalidates edge cache if the CDN distribution is recreated or replaced
-    aws_cloudfront_distribution.prod_frontend.id,
-    # Re-deploys when production environment variables change
-    github_actions_secret.prod_frontend_env.value,
-    # Re-deploys when any source code changes
-    sha256(join("", [
-      for f in fileset("${path.module}/../frontend/src", "**") : filesha256("${path.module}/../frontend/src/${f}")
-    ])),
-    sha256(join("", [
-      for f in fileset("${path.module}/../frontend/public", "**") : filesha256("${path.module}/../frontend/public/${f}")
-    ])),
-    filesha256("${path.module}/../frontend/package.json"),
-    filesha256("${path.module}/../frontend/index.html"),
-    filesha256("${path.module}/../frontend/vite.config.js"),
+    aws_s3_bucket.prod_frontend.id,                # Re-deploys frontend assets to initialize an empty bucket if recreated or replaced
+    aws_cloudfront_distribution.prod_frontend.id,  # Re-syncs and invalidates edge cache if the CDN distribution is recreated or replaced
+    github_actions_secret.prod_frontend_env.value, # Re-deploys when production environment variables change
+    local.latest_frontend_build_sha                # Re-deploys when a new successful frontend build artifact is available from GitHub Actions
   ]
 
   provisioner "local-exec" {
@@ -205,102 +241,82 @@ resource "terraform_data" "frontend_deploy" {
         exit 1
       fi
 
-      CURRENT_BRANCH=$(git branch --show-current 2>/dev/null || git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
-      if [ "$CURRENT_BRANCH" != "main" ] && [ "$CURRENT_BRANCH" != "HEAD" ]; then
-        echo "Error: Production deployment requires active branch to be 'main' (currently on '$CURRENT_BRANCH')." >&2
-        echo "Please switch to or merge your changes into 'main' before deploying to production." >&2
-        exit 1
-      fi
-
-      CURRENT_SHA=$(git rev-parse HEAD 2>/dev/null || echo "")
-      if [ -z "$CURRENT_SHA" ]; then
-        echo "Error: Unable to determine git HEAD commit SHA. Aborting deployment." >&2
-        exit 1
-      fi
-
       TEMP_DIR=$(mktemp -d)
 
       wait_for_workflow() {
         local WORKFLOW="$1"
         local LABEL="$2"
-        local SHA="$3"
         local RUN_ID=""
         local ATTEMPT=0
+        local MAX_ATTEMPTS=60 # 10 minutes maximum
 
-        echo "Checking status of $LABEL ($WORKFLOW) for commit $SHA..."
+        echo "Checking if $LABEL ($WORKFLOW) has any active in-flight runs in GitHub Actions..."
 
-        # Wait up to 60s for GitHub Actions to register the run for this exact commit
-        while [ -z "$RUN_ID" ] && [ $ATTEMPT -lt 12 ]; do
+        while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
           RESPONSE=$(curl -s \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
-            "https://api.github.com/repos/$REPO/actions/workflows/$WORKFLOW/runs?head_sha=$SHA&per_page=1")
+            "https://api.github.com/repos/$REPO/actions/workflows/$WORKFLOW/runs?per_page=1")
 
+          STATUS=$(echo "$RESPONSE" | grep -o '"status": *"[^"]*"' | head -n1 | cut -d'"' -f4)
+          CONCLUSION=$(echo "$RESPONSE" | grep -o '"conclusion": *"[^"]*"' | head -n1 | cut -d'"' -f4)
           RUN_ID=$(echo "$RESPONSE" | grep -o '"id": *[0-9]*' | head -n1 | tr -dc '0-9')
-          if [ -n "$RUN_ID" ]; then
+
+          if [ -z "$STATUS" ]; then
+            echo "No prior runs found for $LABEL. Continuing..."
             break
           fi
-          echo "Waiting for GitHub Actions to register $LABEL run for commit $SHA... ($((ATTEMPT+1))/12)"
-          sleep 5
-          ATTEMPT=$((ATTEMPT+1))
+
+          if [ "$STATUS" = "in_progress" ] || [ "$STATUS" = "queued" ] || [ "$STATUS" = "waiting" ]; then
+            ATTEMPT=$((ATTEMPT + 1))
+            echo "$LABEL run $RUN_ID is currently $STATUS in GitHub Actions. Waiting 10s ($ATTEMPT/$MAX_ATTEMPTS)..."
+            sleep 10
+          elif [ "$STATUS" = "completed" ]; then
+            if [ "$CONCLUSION" = "success" ]; then
+              echo "$LABEL latest run $RUN_ID is completed and successful."
+            else
+              echo "Note: Latest $LABEL run $RUN_ID concluded with '$CONCLUSION' (ignored). Will fetch the latest successful artifact."
+            fi
+            break
+          else
+            echo "$LABEL status: $STATUS. Continuing..."
+            break
+          fi
         done
 
-        if [ -z "$RUN_ID" ]; then
-          echo "Error: No $LABEL workflow run found in GitHub Actions for commit $SHA after 60s. Aborting deployment." >&2
+        if [ $ATTEMPT -ge $MAX_ATTEMPTS ]; then
+          echo "Error: Timed out after 10 minutes waiting for $LABEL run $RUN_ID to complete. Aborting deployment." >&2
           rm -rf "$TEMP_DIR"
           exit 1
         fi
-
-        echo "Tracking $LABEL run ID $RUN_ID..."
-        while true; do
-          RUN_INFO=$(curl -s \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
-            "https://api.github.com/repos/$REPO/actions/runs/$RUN_ID")
-
-          STATUS=$(echo "$RUN_INFO" | grep -o '"status": *"[^"]*"' | head -n1 | cut -d'"' -f4)
-          CONCLUSION=$(echo "$RUN_INFO" | grep -o '"conclusion": *"[^"]*"' | head -n1 | cut -d'"' -f4)
-
-          if [ "$STATUS" = "completed" ]; then
-            if [ "$CONCLUSION" = "success" ]; then
-              echo "$LABEL run $RUN_ID completed successfully."
-              echo "$RUN_ID" > "$TEMP_DIR/$WORKFLOW.run_id"
-              break
-            else
-              echo "Error: $LABEL run $RUN_ID finished with conclusion '$CONCLUSION'. Aborting deployment." >&2
-              rm -rf "$TEMP_DIR"
-              exit 1
-            fi
-          elif [ "$STATUS" = "in_progress" ] || [ "$STATUS" = "queued" ] || [ "$STATUS" = "waiting" ]; then
-            echo "$LABEL run $RUN_ID is currently $STATUS. Waiting 10s for completion..."
-            sleep 10
-          else
-            echo "Error: Unexpected $LABEL run $RUN_ID status: '$STATUS'. Aborting deployment." >&2
-            rm -rf "$TEMP_DIR"
-            exit 1
-          fi
-        done
       }
 
-      wait_for_workflow "build-production-frontend.yml" "Production Frontend Build" "$CURRENT_SHA"
-      wait_for_workflow "build-backend.yml" "Backend Container Build" "$CURRENT_SHA"
+      wait_for_workflow "build-production-frontend.yml" "Production Frontend Build"
+      wait_for_workflow "build-backend.yml" "Backend Container Build"
 
       FRONTEND_RUN_ID=$(cat "$TEMP_DIR/build-production-frontend.yml.run_id" 2>/dev/null || echo "")
-      if [ -z "$FRONTEND_RUN_ID" ]; then
-        echo "Error: Could not determine completed Frontend run ID for commit $CURRENT_SHA. Aborting deployment." >&2
-        rm -rf "$TEMP_DIR"
-        exit 1
+      ARTIFACT_ID=""
+
+      if [ -n "$FRONTEND_RUN_ID" ]; then
+        echo "Querying artifacts from completed Frontend build run $FRONTEND_RUN_ID..."
+        ARTIFACT_ID=$(curl -s \
+          -H "Accept: application/vnd.github+json" \
+          -H "Authorization: Bearer $GITHUB_TOKEN" \
+          "https://api.github.com/repos/$REPO/actions/runs/$FRONTEND_RUN_ID/artifacts" \
+          | grep -o '"id": *[0-9]*' | head -n1 | tr -dc '0-9')
       fi
 
-      echo "Querying artifacts from completed Frontend build run $FRONTEND_RUN_ID..."
-      ARTIFACT_ID=$(curl -s \
-        -H "Accept: application/vnd.github+json" \
-        -H "Authorization: Bearer $GITHUB_TOKEN" \
-        "https://api.github.com/repos/$REPO/actions/runs/$FRONTEND_RUN_ID/artifacts" \
-        | grep -o '"id": *[0-9]*' | head -n1 | tr -dc '0-9')
+      if [ -z "$ARTIFACT_ID" ]; then
+        echo "Querying latest 'frontend-production-dist' artifact..."
+        ARTIFACT_ID=$(curl -s \
+          -H "Accept: application/vnd.github+json" \
+          -H "Authorization: Bearer $GITHUB_TOKEN" \
+          "https://api.github.com/repos/$REPO/actions/artifacts?name=frontend-production-dist&per_page=1" \
+          | grep -o '"id": *[0-9]*' | head -n1 | tr -dc '0-9')
+      fi
 
       if [ -z "$ARTIFACT_ID" ]; then
-        echo "Error: No 'frontend-production-dist' artifact found for run $FRONTEND_RUN_ID (commit $CURRENT_SHA). Aborting deployment." >&2
+        echo "Error: No 'frontend-production-dist' artifact found in GitHub Actions." >&2
         rm -rf "$TEMP_DIR"
         exit 1
       fi
@@ -321,7 +337,24 @@ resource "terraform_data" "frontend_deploy" {
       echo "Extracting frontend production bundle..."
       unzip -q "$TEMP_DIR/dist.zip" -d "$TEMP_DIR/dist"
 
-      echo "Syncing assets to S3 bucket (s3://$S3_BUCKET) and pruning old assets..."
+      # Inspect version.json from the downloaded CI build
+      CI_SHA=$(grep -o '"commitSha": *"[^"]*"' "$TEMP_DIR/dist/version.json" 2>/dev/null | head -n1 | cut -d'"' -f4 || echo "")
+      CI_BUILD_TIME=$(grep -o '"buildTime": *"[^"]*"' "$TEMP_DIR/dist/version.json" 2>/dev/null | head -n1 | cut -d'"' -f4 || echo "")
+      echo "Latest CI build: commit=$${CI_SHA:-unknown}, buildTime=$${CI_BUILD_TIME:-unknown}"
+
+      # Fetch current version.json from S3 (if present)
+      S3_VERSION=$(aws s3 cp "s3://$S3_BUCKET/version.json" - 2>/dev/null || echo "")
+      S3_SHA=$(echo "$S3_VERSION" | grep -o '"commitSha": *"[^"]*"' 2>/dev/null | head -n1 | cut -d'"' -f4 || echo "")
+      S3_BUILD_TIME=$(echo "$S3_VERSION" | grep -o '"buildTime": *"[^"]*"' 2>/dev/null | head -n1 | cut -d'"' -f4 || echo "")
+      echo "Current S3 build: commit=$${S3_SHA:-none}, buildTime=$${S3_BUILD_TIME:-none}"
+
+      if [ -n "$CI_SHA" ] && [ "$CI_SHA" = "$S3_SHA" ]; then
+        echo "Frontend in S3 is already up-to-date with latest CI build ($CI_SHA). Skipping sync."
+        rm -rf "$TEMP_DIR"
+        exit 0
+      fi
+
+      echo "New frontend build detected (S3: '$${S3_SHA:-none}' -> CI: '$CI_SHA'). Deploying to S3..."
       aws s3 sync "$TEMP_DIR/dist" "s3://$S3_BUCKET" --delete
 
       echo "Creating CloudFront cache invalidation for distribution $DISTRIBUTION_ID..."
