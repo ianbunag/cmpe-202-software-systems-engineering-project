@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   packages: write
+  actions: read
 
 jobs:
   check-staging-environment:
@@ -98,12 +99,25 @@ jobs:
       - name: Watch Backend Container Build
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           echo "Checking backend container build status for commit ${{ github.sha }}..."
-          RUN_ID=$(gh run list --workflow=build-backend.yml --commit=${{ github.sha }} --json databaseId --jq '.[0].databaseId')
-          if [ -n "$RUN_ID" ] && [ "$RUN_ID" != "null" ]; then
+          RUN_ID=""
+          for i in $(seq 1 15); do
+            RUN_ID=$(gh run list --workflow=build-backend.yml --commit="${{ github.sha }}" --json databaseId --jq '.[0].databaseId // empty')
+            if [ -n "$RUN_ID" ]; then
+              break
+            fi
+            echo "Waiting for build-backend workflow to be registered... (attempt $i/15)"
+            sleep 2
+          done
+
+          if [ -n "$RUN_ID" ]; then
             echo "Waiting for build-backend run $RUN_ID to complete..."
             gh run watch "$RUN_ID" --exit-status
+          else
+            echo "No build-backend run found for commit ${{ github.sha }} after 30 seconds."
+            exit 1
           fi
 
   deploy-to-ec2:
