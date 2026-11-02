@@ -1,3 +1,5 @@
+/* eslint-disable no-unused-vars */
+
 /**
  * @param {import('knex').Knex} knex
  * @returns {Promise<void>}
