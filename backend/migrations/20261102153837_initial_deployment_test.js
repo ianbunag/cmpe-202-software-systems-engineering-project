@@ -3,8 +3,7 @@
  * @returns {Promise<void>}
  */
 export async function up(knex) {
-    await knex.raw(`
-    `);
+    // No-op initial deployment test
 }
 
 /**
@@ -12,6 +11,5 @@ export async function up(knex) {
  * @returns {Promise<void>}
  */
 export async function down(knex) {
-    await knex.raw(`
-    `);
+    // No-op initial deployment test
 }
