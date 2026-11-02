@@ -69,6 +69,20 @@ resource "aws_acm_certificate_validation" "prod_frontend" {
   validation_record_fqdns = [for record in cloudflare_dns_record.prod_frontend_acm_validation : record.name]
 }
 
+resource "aws_cloudfront_function" "prod_frontend_rewrite" {
+  name    = "${local.slug}-prod-frontend-rewrite"
+  runtime = "cloudfront-js-2.0"
+  comment = "Rewrite /version to /version.json for production frontend"
+  publish = true
+  code    = <<-EOT
+function handler(event) {
+    var request = event.request;
+    request.uri = '/version.json';
+    return request;
+}
+EOT
+}
+
 resource "aws_cloudfront_distribution" "prod_frontend" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -79,6 +93,21 @@ resource "aws_cloudfront_distribution" "prod_frontend" {
     domain_name              = aws_s3_bucket.prod_frontend.bucket_regional_domain_name
     origin_id                = "s3-prod-frontend"
     origin_access_control_id = aws_cloudfront_origin_access_control.prod_frontend.id
+  }
+
+  ordered_cache_behavior {
+    path_pattern           = "/version"
+    target_origin_id       = "s3-prod-frontend"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+    cached_methods         = ["GET", "HEAD"]
+    compress               = true
+    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.prod_frontend_rewrite.arn
+    }
   }
 
   default_cache_behavior {
