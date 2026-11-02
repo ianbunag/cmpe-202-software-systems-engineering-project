@@ -10,6 +10,14 @@ locals {
     DB_USER = aws_db_instance.mysql.username
     DB_PASS = jsondecode(data.aws_secretsmanager_secret_version.rds_master_password.secret_string)["password"]
   }
+
+  prod_secrets_map = merge(
+    local.prod_db_env,
+    {
+      CORS_ALLOWED_ORIGINS = "https://${local.prod_domain}"
+      FIREBASE_PROJECT_ID  = data.google_project.current.project_id
+    }
+  )
 }
 
 resource "aws_secretsmanager_secret" "production_env" {
@@ -23,12 +31,6 @@ resource "aws_secretsmanager_secret" "production_env" {
 }
 
 resource "aws_secretsmanager_secret_version" "production_env" {
-  secret_id = aws_secretsmanager_secret.production_env.id
-  secret_string = jsonencode(merge(
-    local.prod_db_env,
-    {
-      CORS_ALLOWED_ORIGINS = "https://${local.prod_domain}"
-      FIREBASE_PROJECT_ID  = data.google_project.current.project_id
-    }
-  ))
+  secret_id     = aws_secretsmanager_secret.production_env.id
+  secret_string = jsonencode(local.prod_secrets_map)
 }

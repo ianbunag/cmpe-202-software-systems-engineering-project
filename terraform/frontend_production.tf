@@ -221,10 +221,10 @@ resource "terraform_data" "frontend_deploy" {
   input = local.latest_frontend_build_sha
 
   triggers_replace = [
-    aws_s3_bucket.prod_frontend.id, # Re-deploys frontend assets to initialize an empty bucket if recreated or replaced
-    aws_cloudfront_distribution.prod_frontend.id, # Re-syncs and invalidates edge cache if the CDN distribution is recreated or replaced
+    aws_s3_bucket.prod_frontend.id,                # Re-deploys frontend assets to initialize an empty bucket if recreated or replaced
+    aws_cloudfront_distribution.prod_frontend.id,  # Re-syncs and invalidates edge cache if the CDN distribution is recreated or replaced
     github_actions_secret.prod_frontend_env.value, # Re-deploys when production environment variables change
-    local.latest_frontend_build_sha # Re-deploys when a new successful frontend build artifact is available from GitHub Actions
+    local.latest_frontend_build_sha                # Re-deploys when a new successful frontend build artifact is available from GitHub Actions
   ]
 
   provisioner "local-exec" {

@@ -211,7 +211,31 @@ data "aws_iam_policy_document" "developer_access" {
       "cloudfront:ListDistributions",
       "cloudfront:ListInvalidations",
       "acm:ListCertificates",
-      "s3:ListAllMyBuckets"
+      "s3:ListAllMyBuckets",
+      "ecs:ListClusters",
+      "ecs:DescribeClusters",
+      "ecs:ListServices",
+      "ecs:DescribeServices",
+      "ecs:ListTasks",
+      "ecs:DescribeTasks",
+      "ecs:DescribeTaskDefinition",
+      "ecs:ListTaskDefinitions",
+      "ecs:ListContainerInstances",
+      "elasticloadbalancing:DescribeLoadBalancers",
+      "elasticloadbalancing:DescribeLoadBalancerAttributes",
+      "elasticloadbalancing:DescribeListeners",
+      "elasticloadbalancing:DescribeListenerCertificates",
+      "elasticloadbalancing:DescribeTargetGroups",
+      "elasticloadbalancing:DescribeTargetGroupAttributes",
+      "elasticloadbalancing:DescribeTargetHealth",
+      "elasticloadbalancing:DescribeRules",
+      "logs:DescribeLogGroups",
+      "logs:DescribeLogStreams",
+      "logs:GetLogEvents",
+      "logs:FilterLogEvents",
+      "application-autoscaling:DescribeScalableTargets",
+      "application-autoscaling:DescribeScalingPolicies",
+      "application-autoscaling:DescribeScalingActivities"
     ]
     resources = ["*"]
   }
@@ -239,11 +263,14 @@ data "aws_iam_policy_document" "developer_access" {
       "acm:DescribeCertificate",
       "acm:GetCertificate"
     ]
-    resources = [
-      aws_acm_certificate.staging_frontend.arn,
-      aws_acm_certificate.staging_backend.arn,
-      aws_acm_certificate.prod_frontend.arn
-    ]
+    resources = concat(
+      [
+        aws_acm_certificate.staging_frontend.arn,
+        aws_acm_certificate.staging_backend.arn,
+        aws_acm_certificate.prod_frontend.arn
+      ],
+      local.enable_production ? [aws_acm_certificate.prod_backend[0].arn] : []
+    )
   }
 
   statement {
