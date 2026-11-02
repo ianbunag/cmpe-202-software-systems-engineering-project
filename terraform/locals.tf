@@ -11,7 +11,7 @@ locals {
   staging_deployer_secret_name = "${local.slug}/staging/deployer_key"
 
   # Production variables.
-  enable_production    = false
+  enable_production    = true
   prod_domain          = local.domain
   prod_backend_domain  = "bayjbnb-api.${var.root_domain}"
   prod_env_secret_name = "${local.slug}/production/env"
