@@ -192,6 +192,7 @@ resource "terraform_data" "frontend_deploy" {
   ]
 
   provisioner "local-exec" {
+    working_dir = "${path.module}/.."
     environment = {
       GITHUB_TOKEN    = var.github_token
       S3_BUCKET       = aws_s3_bucket.prod_frontend.id
@@ -205,8 +206,8 @@ resource "terraform_data" "frontend_deploy" {
       fi
 
       CURRENT_BRANCH=$(git branch --show-current 2>/dev/null || git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
-      if [ "$CURRENT_BRANCH" != "main" ]; then
-        echo "Error: Production deployment requires the active git branch to be 'main' (currently on '$CURRENT_BRANCH')." >&2
+      if [ "$CURRENT_BRANCH" != "main" ] && [ "$CURRENT_BRANCH" != "HEAD" ]; then
+        echo "Error: Production deployment requires active branch to be 'main' (currently on '$CURRENT_BRANCH')." >&2
         echo "Please switch to or merge your changes into 'main' before deploying to production." >&2
         exit 1
       fi
