@@ -104,3 +104,50 @@ This document tracks architectural and design decisions made by Team BAYJ, captu
   - Production deployments require a two-step flow (merge to `main` to trigger CI builds, then run `terraform apply` locally).
   - Syncing the frontend artifact requires downloading the zip from GitHub Actions during deployment.
 
+---
+
+## Route Single-Instance Staging Behind Shared Application Load Balancer (ALB) for Ingress Lockdown
+
+- **Date:** 11/02/2026
+- **Status:** Accepted
+- **Context:** The Staging environment runs on a single `t3.micro` EC2 instance hosting Docker Compose services (frontend on port 3000, backend on port 3001). Originally, Staging terminated TLS at AWS CloudFront distributions and forwarded traffic to the EC2 public IP/DNS over unencrypted HTTP (`origin_protocol_policy = "http-only"`). Although Staging used an AWS CloudFront managed prefix list on its security group to restrict direct internet access, traffic from CloudFront edge locations traversed the public internet in cleartext, exposing headers, authorization tokens, and payloads to potential packet inspection.
+- **Decision:**
+  1. Relocate the Staging EC2 instance into the managed project VPC (`aws_vpc.main`) inside a dedicated staging subnet (`10.0.10.0/24`).
+  2. Terminate TLS 1.3 at the centralized Application Load Balancer (`aws_lb.main`), utilizing host-based routing rules for `staging.bayjbnb.ianbunag.dev` &rarr; port 3000 and `staging-api.bayjbnb.ianbunag.dev` &rarr; port 3001.
+  3. Lock the Staging EC2 security group so ports 3000 and 3001 strictly accept connections originating from the ALB security group (`aws_security_group.alb.id`), closing them entirely to the outside internet.
+  4. Decommission Staging CloudFront distributions and obsolete `us-east-1` ACM certificates.
+- **Rationale:**
+  - **Eliminating Cleartext Public-Internet Transit:** In the previous setup, CloudFront terminated TLS at the edge but connected back to the EC2 box over unencrypted HTTP across the public internet. Moving Staging behind the ALB ensures that external users connect over HTTPS (TLS 1.3), while traffic from the ALB to the Staging EC2 instance travels entirely across private VPC IP addresses (`10.0.0.0/16`).
+  - **Zero-Trust Security Group Lockdown:** In the previous setup, the box accepted connections from any CloudFront edge node worldwide. With the ALB architecture, the Staging EC2 instance only accepts application traffic from the ALB's specific security group, making the application ports completely invisible and unreachable from the public internet.
+  - **Zero Additional Infrastructure Cost:** Production already requires an Application Load Balancer. By leveraging ALB host-header routing rules (`Host: staging.*` vs `Host: bayjbnb-api.*`), Staging gains enterprise-grade load balancer routing, TLS termination, and health checks for **$0 additional monthly cost** compared to running a dedicated load balancer.
+  - **Elimination of Edge Caching Lag:** Staging is an active testing and validation environment. CloudFront edge caching, even with short TTLs or disabled caching policies, occasionally introduced edge caching quirks and required cache invalidations. Routing directly through the ALB guarantees that testers immediately see the latest staging deployments with zero edge cache lag.
+- **Trade-offs:**
+  - Staging shares the Application Load Balancer and VPC with Production (mitigated by placing Staging in a dedicated subnet `10.0.10.0/24` and enforcing strict hypervisor-level security group micro-segmentation so Staging and Production cannot communicate laterally).
+
+---
+
+## Adopt AWS ECS Fargate over EC2 Auto Scaling Groups (ASG) for Production Backend
+
+- **Date:** 11/02/2026
+- **Status:** Accepted
+- **Context:** The production backend requires a scalable, highly available compute infrastructure spanning multiple Availability Zones with automated health-check recovery, zero-downtime rolling deployments, and CPU-based auto-scaling. The team evaluated two primary AWS compute strategies:
+  1. **EC2 Auto Scaling Group (ASG):** Provisioning EC2 virtual machines using Launch Templates, AMI management, and `user_data` bootstrapping.
+  2. **AWS ECS with AWS Fargate:** Deploying serverless containers directly onto AWS-managed container compute.
+- **Decision:** Adopt **AWS ECS with AWS Fargate** for production backend services, utilizing Application Auto Scaling with target-tracking CPU policies (70% target, 2–4 tasks).
+- **Rationale:**
+  - **Atomic, Deterministic Deployments:**
+    - Deploying a new backend release on Fargate is atomic and predictable: Terraform queries the GitHub Container Registry (GHCR) for the latest immutable digest (`@sha256:...`) and updates the ECS Task Definition. ECS then performs a rolling replacement of container tasks.
+    - With an EC2 Auto Scaling Group, updating instances requires an ASG Instance Refresh. Each new EC2 VM must boot the OS, run cloud-init startup scripts, install/verify Docker, pull the image, and start containers. This VM startup lifecycle takes 3–6 minutes per instance (compared to 30–60 seconds for Fargate tasks), increasing deployment failure points (e.g., transient package repository timeouts, kernel updates, or cloud-init race conditions).
+  - **Zero Operating System Maintenance:**
+    - EC2 instances require continuous operating system maintenance: updating Ubuntu AMIs, applying Linux kernel security patches, managing systemd services, configuring log rotation, and managing SSH access.
+    - Fargate is serverless; AWS manages the underlying OS, hypervisor, container runtime, and security patching, eliminating infrastructure toil for the engineering team.
+  - **Rapid Auto-Scaling Response:**
+    - When CPU utilization crosses 70%, Fargate tasks launch in under a minute without waiting for virtual machine hardware allocation and Linux OS initialization. This enables the application to respond to traffic spikes much faster than an EC2 ASG.
+  - **Granular Right-Sizing and Ephemeral Teardown:**
+    - Fargate tasks are right-sized to fractional resources (`0.25 vCPU` and `512 MB RAM`), preventing the resource waste of running full EC2 VMs for microservices.
+    - When the production killswitch is engaged (`enable_production = false`), Fargate tasks drain and terminate immediately to **$0.00** ongoing compute cost, with no dangling EBS root volumes, elastic IPs, or orphan VM storage charges.
+- **Trade-offs:**
+  - Fargate does not provide direct SSH access to the underlying virtual machine (mitigated by AWS CloudWatch centralized container logging and ECS Exec capabilities).
+  - Per-hour nominal vCPU cost is slightly higher than an equivalent reserved EC2 instance, but for an auto-scaled environment that scales in during low traffic and shuts down when unneeded, Fargate is significantly more cost-effective due to true per-second billing with zero idle VM overhead.
+
+
