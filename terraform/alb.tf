@@ -171,7 +171,7 @@ resource "aws_lb_target_group_attachment" "staging_backend" {
   port             = 3001
 }
 
-resource "aws_acm_certificate" "staging_frontend" {
+resource "aws_acm_certificate" "staging_frontend_alb" {
   domain_name       = local.staging_domain
   validation_method = "DNS"
 
@@ -185,9 +185,9 @@ resource "aws_acm_certificate" "staging_frontend" {
   }
 }
 
-resource "cloudflare_dns_record" "staging_frontend_acm_validation" {
+resource "cloudflare_dns_record" "staging_frontend_alb_acm_validation" {
   for_each = {
-    for dvo in aws_acm_certificate.staging_frontend.domain_validation_options : dvo.domain_name => {
+    for dvo in aws_acm_certificate.staging_frontend_alb.domain_validation_options : dvo.domain_name => {
       name   = dvo.resource_record_name
       record = dvo.resource_record_value
       type   = dvo.resource_record_type
@@ -203,12 +203,12 @@ resource "cloudflare_dns_record" "staging_frontend_acm_validation" {
   comment = local.git_repository
 }
 
-resource "aws_acm_certificate_validation" "staging_frontend" {
-  certificate_arn         = aws_acm_certificate.staging_frontend.arn
-  validation_record_fqdns = [for record in cloudflare_dns_record.staging_frontend_acm_validation : record.name]
+resource "aws_acm_certificate_validation" "staging_frontend_alb" {
+  certificate_arn         = aws_acm_certificate.staging_frontend_alb.arn
+  validation_record_fqdns = [for record in cloudflare_dns_record.staging_frontend_alb_acm_validation : record.name]
 }
 
-resource "aws_acm_certificate" "staging_backend" {
+resource "aws_acm_certificate" "staging_backend_alb" {
   domain_name       = local.staging_backend_domain
   validation_method = "DNS"
 
@@ -222,9 +222,9 @@ resource "aws_acm_certificate" "staging_backend" {
   }
 }
 
-resource "cloudflare_dns_record" "staging_backend_acm_validation" {
+resource "cloudflare_dns_record" "staging_backend_alb_acm_validation" {
   for_each = {
-    for dvo in aws_acm_certificate.staging_backend.domain_validation_options : dvo.domain_name => {
+    for dvo in aws_acm_certificate.staging_backend_alb.domain_validation_options : dvo.domain_name => {
       name   = dvo.resource_record_name
       record = dvo.resource_record_value
       type   = dvo.resource_record_type
@@ -240,9 +240,9 @@ resource "cloudflare_dns_record" "staging_backend_acm_validation" {
   comment = local.git_repository
 }
 
-resource "aws_acm_certificate_validation" "staging_backend" {
-  certificate_arn         = aws_acm_certificate.staging_backend.arn
-  validation_record_fqdns = [for record in cloudflare_dns_record.staging_backend_acm_validation : record.name]
+resource "aws_acm_certificate_validation" "staging_backend_alb" {
+  certificate_arn         = aws_acm_certificate.staging_backend_alb.arn
+  validation_record_fqdns = [for record in cloudflare_dns_record.staging_backend_alb_acm_validation : record.name]
 }
 
 resource "aws_acm_certificate" "prod_backend" {
@@ -305,7 +305,7 @@ resource "aws_lb_listener" "https" {
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = aws_acm_certificate_validation.staging_frontend.certificate_arn
+  certificate_arn   = aws_acm_certificate_validation.staging_frontend_alb.certificate_arn
 
   default_action {
     type = "fixed-response"
@@ -320,7 +320,7 @@ resource "aws_lb_listener" "https" {
 
 resource "aws_lb_listener_certificate" "staging_backend" {
   listener_arn    = aws_lb_listener.https.arn
-  certificate_arn = aws_acm_certificate_validation.staging_backend.certificate_arn
+  certificate_arn = aws_acm_certificate_validation.staging_backend_alb.certificate_arn
 }
 
 resource "aws_lb_listener_certificate" "prod_backend" {
