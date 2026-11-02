@@ -263,8 +263,8 @@ data "aws_iam_policy_document" "developer_access" {
     ]
     resources = concat(
       [
-        aws_acm_certificate.staging_frontend.arn,
-        aws_acm_certificate.staging_backend.arn,
+        aws_acm_certificate.staging_frontend_alb.arn,
+        aws_acm_certificate.staging_backend_alb.arn,
         aws_acm_certificate.prod_frontend.arn
       ],
       local.enable_production ? [aws_acm_certificate.prod_backend[0].arn] : []
