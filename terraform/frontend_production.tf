@@ -197,21 +197,24 @@ data "http" "latest_frontend_artifact" {
 }
 
 locals {
-  # Commit SHA from the latest completed successful build in GitHub Actions
   latest_frontend_build_sha = try(
     jsondecode(data.http.latest_frontend_artifact.response_body).artifacts[0].workflow_run.head_sha,
+    ""
+  )
+  latest_frontend_build_time = try(
+    jsondecode(data.http.latest_frontend_artifact.response_body).artifacts[0].created_at,
     ""
   )
 }
 
 resource "terraform_data" "frontend_deploy" {
-  input = local.latest_frontend_build_sha
+  input = "${local.latest_frontend_build_sha}:${local.latest_frontend_build_time}"
 
   triggers_replace = [
-    aws_s3_bucket.prod_frontend.id,                # Re-deploys frontend assets to initialize an empty bucket if recreated or replaced
-    aws_cloudfront_distribution.prod_frontend.id,  # Re-syncs and invalidates edge cache if the CDN distribution is recreated or replaced
-    github_actions_secret.prod_frontend_env.value, # Re-deploys when production environment variables change
-    local.latest_frontend_build_sha                # Re-deploys when a new successful frontend build artifact is available from GitHub Actions
+    aws_s3_bucket.prod_frontend.id,               # Re-deploys frontend assets to initialize an empty bucket if recreated or replaced
+    aws_cloudfront_distribution.prod_frontend.id, # Re-syncs and invalidates edge cache if the CDN distribution is recreated or replaced
+    local.latest_frontend_build_sha,              # Re-deploys when a new commit build is available
+    local.latest_frontend_build_time              # Re-deploys when a new build artifact is available (even on the same commit)
   ]
 
   provisioner "local-exec" {
@@ -335,8 +338,8 @@ resource "terraform_data" "frontend_deploy" {
       S3_BUILD_TIME=$(echo "$S3_VERSION" | grep -o '"buildTime": *"[^"]*"' 2>/dev/null | head -n1 | cut -d'"' -f4 || echo "")
       echo "Current S3 build: commit=$${S3_SHA:-none}, buildTime=$${S3_BUILD_TIME:-none}"
 
-      if [ -n "$CI_SHA" ] && [ "$CI_SHA" = "$S3_SHA" ]; then
-        echo "Frontend in S3 is already up-to-date with latest CI build ($CI_SHA). Skipping sync."
+      if [ -n "$CI_SHA" ] && [ "$CI_SHA" = "$S3_SHA" ] && [ -n "$CI_BUILD_TIME" ] && [ "$CI_BUILD_TIME" = "$S3_BUILD_TIME" ]; then
+        echo "Frontend in S3 is already up-to-date with latest CI build (commit=$CI_SHA, buildTime=$CI_BUILD_TIME). Skipping sync."
         rm -rf "$TEMP_DIR"
         exit 0
       fi

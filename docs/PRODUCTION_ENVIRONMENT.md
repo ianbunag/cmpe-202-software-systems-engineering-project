@@ -54,6 +54,24 @@ Production deployments are performed intentionally by running Terraform from the
 
 ---
 
+## Deployment Lifecycle (The 3-Phase Rule)
+
+Every production release follows the same 3-phase lifecycle. Individual releases simply skip any phase that isn't required for their change type:
+
+| Phase | Action | Purpose & Rules |
+| :--- | :--- | :--- |
+| **Phase 1: Pre-populate Secrets** | Run `terraform apply` | **Only if env/secrets changed.** Updates GitHub secrets (for Vite compile-time) and AWS Secrets Manager (for backend runtime). |
+| **Phase 2: Build & Version on `main`** | Merge to `main` & wait for CI | **Only if code/migrations changed.** CI builds frontend dist, backend container image, and lands migrations on `main`. *(If only frontend env changed, manually dispatch build).* |
+| **Phase 3: Deploy to Production** | Run `terraform apply` | **Always required.** Runs pending DB migrations, syncs frontend to S3/CloudFront, and rolls out backend on ECS Fargate. |
+
+> [!TIP]
+> - **Code / Migrations only**: Skip Phase 1 &rarr; Merge to `main` (Phase 2) &rarr; Run `terraform apply` (Phase 3).
+> - **Env only (Frontend)**: Run Phase 1 &rarr; Manually dispatch frontend build (Phase 2) &rarr; Run Phase 3.
+> - **Env only (Backend)**: Run Phase 1 (Terraform updates Secrets Manager immediately).
+> - **Everything combined**: Run Phase 1 &rarr; Phase 2 &rarr; Phase 3.
+
+---
+
 ## Database Migrations
 
 Production database migrations target the shared RDS instance (`rds.bayjbnb.ianbunag.dev`) via the `.github/workflows/db-migrate.yml` workflow.
