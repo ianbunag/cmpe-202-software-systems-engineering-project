@@ -200,24 +200,31 @@ VITE_GOOGLE_MAPS_API_KEY=${google_apikeys_key.maps_prod.key_string}
 EOT
 }
 
+data "http" "latest_frontend_artifact" {
+  url = "https://api.github.com/repos/ianbunag/${local.github_repository_name}/actions/artifacts?name=frontend-production-dist&per_page=1"
+
+  request_headers = {
+    Accept        = "application/vnd.github+json"
+    Authorization = "Bearer ${var.github_token}"
+  }
+}
+
+locals {
+  # Commit SHA from the latest completed successful build in GitHub Actions
+  latest_frontend_build_sha = try(
+    jsondecode(data.http.latest_frontend_artifact.response_body).artifacts[0].workflow_run.head_sha,
+    ""
+  )
+}
+
 resource "terraform_data" "frontend_deploy" {
+  input = local.latest_frontend_build_sha
+
   triggers_replace = [
-    # Re-deploys frontend assets to initialize an empty bucket if recreated or replaced
-    aws_s3_bucket.prod_frontend.id,
-    # Re-syncs and invalidates edge cache if the CDN distribution is recreated or replaced
-    aws_cloudfront_distribution.prod_frontend.id,
-    # Re-deploys when production environment variables change
-    github_actions_secret.prod_frontend_env.value,
-    # Re-deploys when any source code changes
-    sha256(join("", [
-      for f in fileset("${path.module}/../frontend/src", "**") : filesha256("${path.module}/../frontend/src/${f}")
-    ])),
-    sha256(join("", [
-      for f in fileset("${path.module}/../frontend/public", "**") : filesha256("${path.module}/../frontend/public/${f}")
-    ])),
-    filesha256("${path.module}/../frontend/package.json"),
-    filesha256("${path.module}/../frontend/index.html"),
-    filesha256("${path.module}/../frontend/vite.config.js"),
+    aws_s3_bucket.prod_frontend.id, # Re-deploys frontend assets to initialize an empty bucket if recreated or replaced
+    aws_cloudfront_distribution.prod_frontend.id, # Re-syncs and invalidates edge cache if the CDN distribution is recreated or replaced
+    github_actions_secret.prod_frontend_env.value, # Re-deploys when production environment variables change
+    local.latest_frontend_build_sha # Re-deploys when a new successful frontend build artifact is available from GitHub Actions
   ]
 
   provisioner "local-exec" {
@@ -243,7 +250,7 @@ resource "terraform_data" "frontend_deploy" {
         local ATTEMPT=0
         local MAX_ATTEMPTS=60 # 10 minutes maximum
 
-        echo "Checking status of $LABEL ($WORKFLOW)..."
+        echo "Checking if $LABEL ($WORKFLOW) has any active in-flight runs in GitHub Actions..."
 
         while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
           RESPONSE=$(curl -s \
@@ -266,14 +273,11 @@ resource "terraform_data" "frontend_deploy" {
             sleep 10
           elif [ "$STATUS" = "completed" ]; then
             if [ "$CONCLUSION" = "success" ]; then
-              echo "$LABEL run $RUN_ID completed successfully."
-              echo "$RUN_ID" > "$TEMP_DIR/$WORKFLOW.run_id"
-              break
+              echo "$LABEL latest run $RUN_ID is completed and successful."
             else
-              echo "Error: $LABEL run $RUN_ID finished with conclusion '$CONCLUSION'. Cannot deploy an unsuccessful build." >&2
-              rm -rf "$TEMP_DIR"
-              exit 1
+              echo "Note: Latest $LABEL run $RUN_ID concluded with '$CONCLUSION' (ignored). Will fetch the latest successful artifact."
             fi
+            break
           else
             echo "$LABEL status: $STATUS. Continuing..."
             break

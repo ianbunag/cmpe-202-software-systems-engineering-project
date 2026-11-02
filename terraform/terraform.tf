@@ -26,5 +26,9 @@ terraform {
       source  = "integrations/github"
       version = "~> 6.13.0"
     }
+    http = {
+      source  = "hashicorp/http"
+      version = "~> 3.6.3"
+    }
   }
 }
