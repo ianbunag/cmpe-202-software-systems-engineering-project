@@ -173,8 +173,22 @@ EOT
 
 resource "terraform_data" "frontend_deploy" {
   triggers_replace = [
+    # Re-deploys frontend assets to initialize an empty bucket if recreated or replaced
     aws_s3_bucket.prod_frontend.id,
-    aws_cloudfront_distribution.prod_frontend.id
+    # Re-syncs and invalidates edge cache if the CDN distribution is recreated or replaced
+    aws_cloudfront_distribution.prod_frontend.id,
+    # Re-deploys when production environment variables change
+    github_actions_secret.prod_frontend_env.value,
+    # Re-deploys when any source code changes
+    sha256(join("", [
+      for f in fileset("${path.module}/../frontend/src", "**") : filesha256("${path.module}/../frontend/src/${f}")
+    ])),
+    sha256(join("", [
+      for f in fileset("${path.module}/../frontend/public", "**") : filesha256("${path.module}/../frontend/public/${f}")
+    ])),
+    filesha256("${path.module}/../frontend/package.json"),
+    filesha256("${path.module}/../frontend/index.html"),
+    filesha256("${path.module}/../frontend/vite.config.js"),
   ]
 
   provisioner "local-exec" {
@@ -190,60 +204,106 @@ resource "terraform_data" "frontend_deploy" {
         exit 1
       fi
 
-      wait_for_workflow() {
-        local WORKFLOW="$1"
-        local LABEL="$2"
+      CURRENT_BRANCH=$(git branch --show-current 2>/dev/null || git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+      if [ "$CURRENT_BRANCH" != "main" ]; then
+        echo "Error: Production deployment requires the active git branch to be 'main' (currently on '$CURRENT_BRANCH')." >&2
+        echo "Please switch to or merge your changes into 'main' before deploying to production." >&2
+        exit 1
+      fi
 
-        echo "Checking status of $LABEL ($WORKFLOW)..."
-        while true; do
-          RESPONSE=$(curl -s \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
-            "https://api.github.com/repos/$REPO/actions/workflows/$WORKFLOW/runs?per_page=1")
-
-          STATUS=$(echo "$RESPONSE" | grep -o '"status": *"[^"]*"' | head -n1 | cut -d'"' -f4)
-          CONCLUSION=$(echo "$RESPONSE" | grep -o '"conclusion": *"[^"]*"' | head -n1 | cut -d'"' -f4)
-
-          if [ -z "$STATUS" ]; then
-            echo "No prior runs found for $LABEL. Continuing..."
-            break
-          fi
-
-          if [ "$STATUS" = "completed" ]; then
-            if [ "$CONCLUSION" = "success" ]; then
-              echo "$LABEL completed successfully."
-              break
-            else
-              echo "Error: $LABEL finished with conclusion '$CONCLUSION'. Aborting deployment." >&2
-              exit 1
-            fi
-          elif [ "$STATUS" = "in_progress" ] || [ "$STATUS" = "queued" ] || [ "$STATUS" = "waiting" ]; then
-            echo "$LABEL is currently $STATUS in GitHub Actions. Waiting 10s for completion..."
-            sleep 10
-          else
-            echo "$LABEL status: $STATUS. Continuing..."
-            break
-          fi
-        done
-      }
-
-      wait_for_workflow "build-production-frontend.yml" "Production Frontend Build"
-      wait_for_workflow "build-backend.yml" "Backend Container Build"
-
-      echo "Querying GitHub Actions for the latest 'frontend-production-dist' artifact..."
-      ARTIFACT_ID=$(curl -s \
-        -H "Accept: application/vnd.github+json" \
-        -H "Authorization: Bearer $GITHUB_TOKEN" \
-        "https://api.github.com/repos/$REPO/actions/artifacts?name=frontend-production-dist&per_page=1" \
-        | grep -o '"id": *[0-9]*' | head -n1 | tr -dc '0-9')
-
-      if [ -z "$ARTIFACT_ID" ]; then
-        echo "Error: No 'frontend-production-dist' artifact found in GitHub Actions." >&2
-        echo "Please merge to 'main' or manually run the 'Build Production Frontend' workflow in GitHub Actions first." >&2
+      CURRENT_SHA=$(git rev-parse HEAD 2>/dev/null || echo "")
+      if [ -z "$CURRENT_SHA" ]; then
+        echo "Error: Unable to determine git HEAD commit SHA. Aborting deployment." >&2
         exit 1
       fi
 
       TEMP_DIR=$(mktemp -d)
+
+      wait_for_workflow() {
+        local WORKFLOW="$1"
+        local LABEL="$2"
+        local SHA="$3"
+        local RUN_ID=""
+        local ATTEMPT=0
+
+        echo "Checking status of $LABEL ($WORKFLOW) for commit $SHA..."
+
+        # Wait up to 60s for GitHub Actions to register the run for this exact commit
+        while [ -z "$RUN_ID" ] && [ $ATTEMPT -lt 12 ]; do
+          RESPONSE=$(curl -s \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "https://api.github.com/repos/$REPO/actions/workflows/$WORKFLOW/runs?head_sha=$SHA&per_page=1")
+
+          RUN_ID=$(echo "$RESPONSE" | grep -o '"id": *[0-9]*' | head -n1 | tr -dc '0-9')
+          if [ -n "$RUN_ID" ]; then
+            break
+          fi
+          echo "Waiting for GitHub Actions to register $LABEL run for commit $SHA... ($((ATTEMPT+1))/12)"
+          sleep 5
+          ATTEMPT=$((ATTEMPT+1))
+        done
+
+        if [ -z "$RUN_ID" ]; then
+          echo "Error: No $LABEL workflow run found in GitHub Actions for commit $SHA after 60s. Aborting deployment." >&2
+          rm -rf "$TEMP_DIR"
+          exit 1
+        fi
+
+        echo "Tracking $LABEL run ID $RUN_ID..."
+        while true; do
+          RUN_INFO=$(curl -s \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "https://api.github.com/repos/$REPO/actions/runs/$RUN_ID")
+
+          STATUS=$(echo "$RUN_INFO" | grep -o '"status": *"[^"]*"' | head -n1 | cut -d'"' -f4)
+          CONCLUSION=$(echo "$RUN_INFO" | grep -o '"conclusion": *"[^"]*"' | head -n1 | cut -d'"' -f4)
+
+          if [ "$STATUS" = "completed" ]; then
+            if [ "$CONCLUSION" = "success" ]; then
+              echo "$LABEL run $RUN_ID completed successfully."
+              echo "$RUN_ID" > "$TEMP_DIR/$WORKFLOW.run_id"
+              break
+            else
+              echo "Error: $LABEL run $RUN_ID finished with conclusion '$CONCLUSION'. Aborting deployment." >&2
+              rm -rf "$TEMP_DIR"
+              exit 1
+            fi
+          elif [ "$STATUS" = "in_progress" ] || [ "$STATUS" = "queued" ] || [ "$STATUS" = "waiting" ]; then
+            echo "$LABEL run $RUN_ID is currently $STATUS. Waiting 10s for completion..."
+            sleep 10
+          else
+            echo "Error: Unexpected $LABEL run $RUN_ID status: '$STATUS'. Aborting deployment." >&2
+            rm -rf "$TEMP_DIR"
+            exit 1
+          fi
+        done
+      }
+
+      wait_for_workflow "build-production-frontend.yml" "Production Frontend Build" "$CURRENT_SHA"
+      wait_for_workflow "build-backend.yml" "Backend Container Build" "$CURRENT_SHA"
+
+      FRONTEND_RUN_ID=$(cat "$TEMP_DIR/build-production-frontend.yml.run_id" 2>/dev/null || echo "")
+      if [ -z "$FRONTEND_RUN_ID" ]; then
+        echo "Error: Could not determine completed Frontend run ID for commit $CURRENT_SHA. Aborting deployment." >&2
+        rm -rf "$TEMP_DIR"
+        exit 1
+      fi
+
+      echo "Querying artifacts from completed Frontend build run $FRONTEND_RUN_ID..."
+      ARTIFACT_ID=$(curl -s \
+        -H "Accept: application/vnd.github+json" \
+        -H "Authorization: Bearer $GITHUB_TOKEN" \
+        "https://api.github.com/repos/$REPO/actions/runs/$FRONTEND_RUN_ID/artifacts" \
+        | grep -o '"id": *[0-9]*' | head -n1 | tr -dc '0-9')
+
+      if [ -z "$ARTIFACT_ID" ]; then
+        echo "Error: No 'frontend-production-dist' artifact found for run $FRONTEND_RUN_ID (commit $CURRENT_SHA). Aborting deployment." >&2
+        rm -rf "$TEMP_DIR"
+        exit 1
+      fi
+
       echo "Downloading artifact ID $ARTIFACT_ID from GitHub Actions..."
       HTTP_STATUS=$(curl -s -L -w "%%{http_code}" \
         -H "Accept: application/vnd.github+json" \
