@@ -151,7 +151,8 @@ resource "aws_ecs_service" "prod_backend" {
   }
 
   depends_on = [
-    aws_lb_listener.prod_https
+    aws_lb_listener.https,
+    aws_lb_listener_rule.prod_backend
   ]
 
   tags = {
