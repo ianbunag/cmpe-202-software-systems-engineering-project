@@ -1,11 +1,5 @@
 # Automated Database Migration Infrastructure
 
-resource "github_actions_secret" "prod_db_env" {
-  repository  = local.github_repository_name
-  secret_name = "PROD_DB_ENV"
-  value       = join("\n", [for k, v in local.prod_db_env : "${k}=${v}"])
-}
-
 resource "terraform_data" "db_migrations" {
   triggers_replace = [
     sha256(join("", [

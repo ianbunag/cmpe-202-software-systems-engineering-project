@@ -34,3 +34,22 @@ resource "aws_secretsmanager_secret_version" "production_env" {
   secret_id     = aws_secretsmanager_secret.production_env.id
   secret_string = jsonencode(local.prod_secrets_map)
 }
+
+resource "github_actions_secret" "prod_db_env" {
+  repository  = local.github_repository_name
+  secret_name = "PROD_DB_ENV"
+  value       = join("\n", [for k, v in local.prod_db_env : "${k}=${v}"])
+}
+
+resource "github_actions_secret" "prod_frontend_env" {
+  repository  = local.github_repository_name
+  secret_name = "PROD_FRONTEND_ENV"
+  value       = <<-EOT
+VITE_API_BASE_URL=https://${local.prod_backend_domain}
+VITE_APP_NAME=BAYJbnb
+VITE_COMPANY_NAME=BAYJ, Inc.
+VITE_CONTACT_EMAIL=contact.${local.prod_domain}
+VITE_PRIVACY_EMAIL=privacy.${local.prod_domain}
+VITE_GOOGLE_MAPS_API_KEY=${google_apikeys_key.maps_prod.key_string}
+EOT
+}
