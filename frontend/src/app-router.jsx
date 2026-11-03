@@ -11,6 +11,7 @@ import NotFoundPage from './components/not-found-page.jsx';
 import PrivacyPage from './pages/privacy.jsx';
 import TermsPage from './pages/terms.jsx';
 import NewListingPage from './pages/listings/new.jsx';
+import RentalsPage from './pages/rentals/index.jsx';
 import AdminDashboardPage from './pages/admin/index.jsx';
 
 export default function AppRouter() {
@@ -25,10 +26,7 @@ export default function AppRouter() {
                         path="/rentals"
                         element={
                             <GuardedPage allowedRoles={['customer']}>
-                                <PlaceholderPage
-                                    heading="Vacation Rentals"
-                                    message="Browse and search rental properties."
-                                />
+                                <RentalsPage/>
                             </GuardedPage>
                         }
                     />
