@@ -19,7 +19,7 @@ resource "google_project_service" "secretmanager" {
 }
 
 resource "google_apikeys_key" "maps_local" {
-  name         = "cmpe202-maps-api-key-local"
+  name         = "cmpe202-maps-key-local"
   display_name = "Google Maps & Places API Key (Local)"
 
   restrictions {
@@ -49,7 +49,7 @@ resource "google_apikeys_key" "maps_local" {
 }
 
 resource "google_apikeys_key" "maps_prod" {
-  name         = "cmpe202-maps-api-key-prod"
+  name         = "cmpe202-maps-key-prod"
   display_name = "Google Maps & Places API Key (Production)"
 
   restrictions {

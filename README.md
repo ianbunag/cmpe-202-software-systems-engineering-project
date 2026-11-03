@@ -11,8 +11,16 @@
 
 ## Environments
 
-- **Staging Application**: [https://staging.bayjbnb.ianbunag.dev](https://staging.bayjbnb.ianbunag.dev)
-- **Staging API**: [https://staging-api.bayjbnb.ianbunag.dev](https://staging-api.bayjbnb.ianbunag.dev)
+All frontend and API endpoints support a [`/version`](https://bayjbnb-api.ianbunag.dev/version) route returning deployment and build metadata.
+
+### Production
+- **Application**: [https://bayjbnb.ianbunag.dev](https://bayjbnb.ianbunag.dev) ([/version](https://bayjbnb.ianbunag.dev/version))
+- **API**: [https://bayjbnb-api.ianbunag.dev](https://bayjbnb-api.ianbunag.dev) ([/version](https://bayjbnb-api.ianbunag.dev/version))
+- **Production Guide**: [docs/PRODUCTION_ENVIRONMENT.md](docs/PRODUCTION_ENVIRONMENT.md)
+
+### Staging
+- **Application**: [https://staging.bayjbnb.ianbunag.dev](https://staging.bayjbnb.ianbunag.dev) ([/version](https://staging.bayjbnb.ianbunag.dev/version))
+- **API**: [https://staging-api.bayjbnb.ianbunag.dev](https://staging-api.bayjbnb.ianbunag.dev) ([/version](https://staging-api.bayjbnb.ianbunag.dev/version))
 - **Staging Guide**: [docs/STAGING_ENVIRONMENT.md](docs/STAGING_ENVIRONMENT.md)
 
 ## Contributing

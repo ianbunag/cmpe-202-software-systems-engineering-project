@@ -1,13 +1,4 @@
-provider "aws" {
-  alias  = "us_east_1"
-  region = "us-east-1"
-}
-
 data "aws_region" "current" {}
-
-data "aws_ec2_managed_prefix_list" "cloudfront" {
-  name = "com.amazonaws.global.cloudfront.origin-facing"
-}
 
 data "aws_ami" "ubuntu_staging" {
   owners      = ["099720109477"] # Canonical
@@ -21,14 +12,6 @@ data "aws_ami" "ubuntu_staging" {
 
 data "aws_cloudfront_cache_policy" "caching_optimized" {
   name = "Managed-CachingOptimized"
-}
-
-data "aws_cloudfront_cache_policy" "caching_disabled" {
-  name = "Managed-CachingDisabled"
-}
-
-data "aws_cloudfront_origin_request_policy" "all_viewer" {
-  name = "Managed-AllViewer"
 }
 
 resource "tls_private_key" "ci_to_ec2" {
@@ -98,6 +81,11 @@ FIREBASE_PROJECT_ID=${data.google_project.current.project_id}
 EOT
 }
 
+resource "aws_secretsmanager_secret_version" "staging_deployer_key" {
+  secret_id     = aws_secretsmanager_secret.staging_deployer_key.id
+  secret_string = tls_private_key.ec2_to_github.private_key_openssh
+}
+
 resource "aws_secretsmanager_secret" "staging_deployer_key" {
   name                    = local.staging_deployer_secret_name
   recovery_window_in_days = 0
@@ -107,21 +95,17 @@ resource "aws_secretsmanager_secret" "staging_deployer_key" {
   }
 }
 
-resource "aws_secretsmanager_secret_version" "staging_deployer_key" {
-  secret_id     = aws_secretsmanager_secret.staging_deployer_key.id
-  secret_string = tls_private_key.ec2_to_github.private_key_openssh
-}
-
 resource "aws_security_group" "staging" {
   name        = "${local.slug}-staging-sg"
   description = "Security group for Staging EC2 instance"
+  vpc_id      = aws_vpc.main.id
 
   ingress {
-    description     = "HTTP for frontend (3000) and backend (3001) from CloudFront managed prefix list only"
+    description     = "Allow HTTP for frontend (3000) and backend (3001) strictly from ALB"
     from_port       = 3000
     to_port         = 3001
     protocol        = "tcp"
-    prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront.id]
+    security_groups = [aws_security_group.alb.id]
   }
 
   ingress {
@@ -151,6 +135,7 @@ resource "aws_instance" "staging" {
   instance_type        = "t3.micro"
   iam_instance_profile = aws_iam_instance_profile.staging_ec2.name
 
+  subnet_id              = aws_subnet.staging.id
   vpc_security_group_ids = [aws_security_group.staging.id]
 
   metadata_options {
@@ -184,176 +169,11 @@ resource "aws_instance" "staging" {
   }
 }
 
-resource "aws_acm_certificate" "staging_frontend" {
-  provider          = aws.us_east_1
-  domain_name       = local.staging_domain
-  validation_method = "DNS"
-
-  tags = {
-    Environment = "staging"
-  }
-
-  lifecycle {
-    create_before_destroy = true
-  }
-}
-
-resource "cloudflare_dns_record" "staging_frontend_acm_validation" {
-  for_each = {
-    for dvo in aws_acm_certificate.staging_frontend.domain_validation_options : dvo.domain_name => {
-      name   = dvo.resource_record_name
-      record = dvo.resource_record_value
-      type   = dvo.resource_record_type
-    }
-  }
-
-  zone_id = var.cloudflare_zone_id
-  name    = trimsuffix(each.value.name, ".")
-  type    = each.value.type
-  content = trimsuffix(each.value.record, ".")
-  ttl     = 60
-  proxied = false
-  comment = local.git_repository
-}
-
-resource "aws_acm_certificate_validation" "staging_frontend" {
-  provider                = aws.us_east_1
-  certificate_arn         = aws_acm_certificate.staging_frontend.arn
-  validation_record_fqdns = [for record in cloudflare_dns_record.staging_frontend_acm_validation : record.name]
-}
-
-resource "aws_acm_certificate" "staging_backend" {
-  provider          = aws.us_east_1
-  domain_name       = local.staging_backend_domain
-  validation_method = "DNS"
-
-  tags = {
-    Environment = "staging"
-  }
-
-  lifecycle {
-    create_before_destroy = true
-  }
-}
-
-resource "cloudflare_dns_record" "staging_backend_acm_validation" {
-  for_each = {
-    for dvo in aws_acm_certificate.staging_backend.domain_validation_options : dvo.domain_name => {
-      name   = dvo.resource_record_name
-      record = dvo.resource_record_value
-      type   = dvo.resource_record_type
-    }
-  }
-
-  zone_id = var.cloudflare_zone_id
-  name    = trimsuffix(each.value.name, ".")
-  type    = each.value.type
-  content = trimsuffix(each.value.record, ".")
-  ttl     = 60
-  proxied = false
-  comment = local.git_repository
-}
-
-resource "aws_acm_certificate_validation" "staging_backend" {
-  provider                = aws.us_east_1
-  certificate_arn         = aws_acm_certificate.staging_backend.arn
-  validation_record_fqdns = [for record in cloudflare_dns_record.staging_backend_acm_validation : record.name]
-}
-
-resource "aws_cloudfront_distribution" "staging_frontend" {
-  enabled         = true
-  is_ipv6_enabled = true
-  aliases         = [local.staging_domain]
-
-  origin {
-    domain_name = aws_instance.staging.public_dns
-    origin_id   = "ec2-staging-frontend"
-
-    custom_origin_config {
-      http_port              = 3000
-      https_port             = 443
-      origin_protocol_policy = "http-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
-    }
-  }
-
-  default_cache_behavior {
-    target_origin_id       = "ec2-staging-frontend"
-    viewer_protocol_policy = "redirect-to-https"
-    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
-    cached_methods         = ["GET", "HEAD"]
-    compress               = true
-    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
-  }
-
-  viewer_certificate {
-    acm_certificate_arn      = aws_acm_certificate_validation.staging_frontend.certificate_arn
-    ssl_support_method       = "sni-only"
-    minimum_protocol_version = "TLSv1.2_2021"
-  }
-
-  restrictions {
-    geo_restriction {
-      restriction_type = "none"
-    }
-  }
-
-  tags = {
-    Name        = "${local.slug}-staging-frontend-cf"
-    Environment = "staging"
-  }
-}
-
-resource "aws_cloudfront_distribution" "staging_backend" {
-  enabled         = true
-  is_ipv6_enabled = true
-  aliases         = [local.staging_backend_domain]
-
-  origin {
-    domain_name = aws_instance.staging.public_dns
-    origin_id   = "ec2-staging-backend"
-
-    custom_origin_config {
-      http_port              = 3001
-      https_port             = 443
-      origin_protocol_policy = "http-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
-    }
-  }
-
-  default_cache_behavior {
-    target_origin_id         = "ec2-staging-backend"
-    viewer_protocol_policy   = "redirect-to-https"
-    allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
-    cached_methods           = ["GET", "HEAD"]
-    compress                 = true
-    cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
-    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer.id
-  }
-
-  viewer_certificate {
-    acm_certificate_arn      = aws_acm_certificate_validation.staging_backend.certificate_arn
-    ssl_support_method       = "sni-only"
-    minimum_protocol_version = "TLSv1.2_2021"
-  }
-
-  restrictions {
-    geo_restriction {
-      restriction_type = "none"
-    }
-  }
-
-  tags = {
-    Name        = "${local.slug}-staging-backend-cf"
-    Environment = "staging"
-  }
-}
-
 resource "cloudflare_dns_record" "staging_frontend" {
   zone_id = var.cloudflare_zone_id
   name    = local.staging_domain
   type    = "CNAME"
-  content = aws_cloudfront_distribution.staging_frontend.domain_name
+  content = aws_lb.main.dns_name
   ttl     = 1
   proxied = false
   comment = local.git_repository
@@ -363,7 +183,7 @@ resource "cloudflare_dns_record" "staging_backend" {
   zone_id = var.cloudflare_zone_id
   name    = local.staging_backend_domain
   type    = "CNAME"
-  content = aws_cloudfront_distribution.staging_backend.domain_name
+  content = aws_lb.main.dns_name
   ttl     = 1
   proxied = false
   comment = local.git_repository
@@ -403,7 +223,7 @@ resource "terraform_data" "trigger_staging_deploy" {
   depends_on = [
     aws_instance.staging,
     aws_secretsmanager_secret_version.staging_env,
-    #  Necessary for triggered action to run.
+    # Necessary for triggered action to run.
     github_actions_secret.staging_ssh_key,
     github_actions_secret.staging_host,
     github_actions_secret.staging_frontend_env

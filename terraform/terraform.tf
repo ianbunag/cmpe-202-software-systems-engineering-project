@@ -26,5 +26,15 @@ terraform {
       source  = "integrations/github"
       version = "~> 6.13.0"
     }
+    http = {
+      source  = "hashicorp/http"
+      version = "~> 3.6.3"
+    }
   }
+}
+
+# Custom provider needed as CloudFront requires ACM resources to be located in us-east-1.
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
 }

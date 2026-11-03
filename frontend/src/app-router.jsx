@@ -12,6 +12,7 @@ import PrivacyPage from './pages/privacy.jsx';
 import TermsPage from './pages/terms.jsx';
 import NewListingPage from './pages/listings/new.jsx';
 import RentalsPage from './pages/rentals/index.jsx';
+import AdminDashboardPage from './pages/admin/index.jsx';
 
 export default function AppRouter() {
     return (
@@ -96,10 +97,7 @@ export default function AppRouter() {
                         path="/admin"
                         element={
                             <GuardedPage allowedRoles={['admin']}>
-                                <PlaceholderPage
-                                    heading="Admin Dashboard"
-                                    message="System analytics and platform overview."
-                                />
+                                <AdminDashboardPage/>
                             </GuardedPage>
                         }
                     />
