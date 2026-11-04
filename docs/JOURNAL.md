@@ -7,10 +7,10 @@ This document records Team BAYJ's Scrum activities across each sprint, including
 ### Team & Introductions
 - **Team Name**: BAYJ
 - **Members & GitHub Handles**:
-  - John Ian Jose Buñag (Project Management / Support): [ianbunag](https://github.com/ianbunag)
-  - Alex (Admin): [nonsense-factory](https://github.com/nonsense-factory)
   - Bryce (Customer): [BryTak1](https://github.com/BryTak1)
+  - Alex (Admin): [nonsense-factory](https://github.com/nonsense-factory)
   - Yinlong / Eric (Host): [mylcd](https://github.com/mylcd)
+  - John Ian Jose Buñag (Foundation / Cloud): [ianbunag](https://github.com/ianbunag)
 
 ### Agile Workflow & Project Management
 - **AI Usage**: Approved across the entire lifecycle for creating tickets, summarizing weekly meetings, and application development.
@@ -33,7 +33,7 @@ This document records Team BAYJ's Scrum activities across each sprint, including
   - **Admin**: Alex
   - **Host**: Eric
   - **Customer**: Bryce
-  - **PM & Support**: John
+  - **Foundation / Cloud**: John
 
 ## Sprint #1 (09/14-09/27)
 
@@ -98,6 +98,8 @@ For Sprint 3 (10/12–10/25), the team committed to 51 story points focused on c
 ## Sprint #4 (10/26-11/08)
 
 ### Sprint Planning
+
+For Sprint 4 (10/26–11/08), the team committed to 51 story points focused on deploying scalable cloud infrastructure, advancing core customer rental flows, and delivering administrative and host listing management capabilities. Alex and Bryce retained their in-progress feature commitments, with Alex continuing work on the Admin analytics dashboard and approvals queue, and Bryce advancing the Customer rentals search page and listing details view. In the Foundation and Cloud domain, John pulled in all cloud infrastructure initiatives—containerizing the local database with automated migrations and mock data seeding, provisioning a dedicated staging environment, and defining Infrastructure as Code (IaC) for an auto-scaled EC2 deployment behind an Application Load Balancer. For the Host domain, Yinlong focused on listing management workflows, kicking off full-stack integration with the newly created ticket to integrate the Create Listing page with backend database persistence and validation, followed by the Edit Listing page, establishing a streamlined team workflow of completing both frontend and backend functionality end-to-end for all subsequent feature tickets.
 
 ### Daily Scrum #1
 
