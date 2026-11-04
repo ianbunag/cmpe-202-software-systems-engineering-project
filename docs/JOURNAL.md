@@ -43,15 +43,15 @@ For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 ta
 
 ### Daily Scrum #1
 
-- **Alex**: Worked on admin feature architecture and is currently in progress on the Admin UML component diagram. Next steps are completing the diagram and starting the tooling spike. No blockers.
 - **Bryce**: Completed the Customer UML component diagram. Next focus is beginning the tooling spike to get familiar with the project stack. No blockers.
+- **Alex**: Worked on admin feature architecture and is currently in progress on the Admin UML component diagram. Next steps are completing the diagram and starting the tooling spike. No blockers.
 - **Yinlong**: Completed the Host UML component diagram. Next steps involve starting the tooling spike to prepare for host feature development. No blockers.
 - **John**: Completed the initial repository and project scaffolding. Next priorities are scaffolding the application framework and provisioning the shared development database. No blockers.
 
 ### Daily Scrum #2
 
-- **Alex**: Spent time familiarizing himself with the chosen tech stack. Next steps are picking up a story from the backlog to begin implementation by Tuesday or Wednesday. No blockers.
 - **Bryce**: Explored the tech stack further and worked through the database schema design for customers. Next steps are selecting and implementing a general task from the backlog. No blockers.
+- **Alex**: Spent time familiarizing himself with the chosen tech stack. Next steps are picking up a story from the backlog to begin implementation by Tuesday or Wednesday. No blockers.
 - **Yinlong**: Busy with other project commitments. Next steps are continuing work on the tooling spike ticket. No blockers.
 - **John**: Started configuring the group AWS account, team access permissions, and the shared database. Next steps are continuing database setup and provisioning the frontend and backend services. No blockers.
 
@@ -63,15 +63,15 @@ For Sprint 2 (09/28–10/11), the team committed to 20 newly pulled story points
 
 ### Daily Scrum #1
 
-- **Alex**: Drafted the Admin database schema and opened a pull request with SQL table definitions for team review. Next steps are incorporating team feedback on overlapping domain entities and finalizing the SQL files. Blocked waiting on PR reviews.
 - **Bryce**: Created the customer database schema and drafted corresponding SQL generation commands. Next steps are reviewing Alex's schema PR to cross-check overlaps before pushing customer SQL files. No blockers.
+- **Alex**: Drafted the Admin database schema and opened a pull request with SQL table definitions for team review. Next steps are incorporating team feedback on overlapping domain entities and finalizing the SQL files. Blocked waiting on PR reviews.
 - **Yinlong**: Began reviewing JavaScript and relevant development tools for his tooling spike ticket. Next steps are continuing hands-on stack exploration to prepare for host feature work. No blockers.
 - **John**: Finished scaffolding the frontend and backend services, implemented the global navigation bar, and completed 404/403 error handlers for web views and API endpoints. Next steps are completing the public landing page using the agreed-upon project title "BAYBbnb" and planning database migrations once schemas finalize. No blockers.
 
 ### Daily Scrum #2
 
-- **Alex**: Worked on the database schema that the admin components require. No blockers.
 - **Bryce**: Added the customer schema after reviewing Alex's admin schema. No blockers.
+- **Alex**: Worked on the database schema that the admin components require. No blockers.
 - **Yinlong**: Worked on viewing Alex's admin schema and finished studying the tools that the project is using.
 - **John**: Completed the public landing page and added the wireframes into the repository. No blockers.
 
@@ -83,15 +83,15 @@ For Sprint 3 (10/12–10/25), the team committed to 51 story points focused on c
 
 ### Daily Scrum #1
 
-- **Alex**: Has been working on other projects.
 - **Bryce**: Started working on the rentals page and still needs to merge in the customer schema pull request. No blockers.
+- **Alex**: Has been working on other projects.
 - **Yinlong**: Finished adding the host database schema and completed listing-related database functionalities by adding the listing availability table and multiple data validations for listings. Currently working on frontend code reviews. No blockers.
 - **John**: Finished implementing login and signup functionalities. No blockers.
 
 ### Daily Scrum #2
 
-- **Alex**: Made progress on his ticket, but had limited availability and will need to roll the ticket over into the next sprint. No blockers.
 - **Bryce**: Made limited progress on his ticket due to time spent on other projects, and will roll the ticket over into the next sprint. No blockers.
+- **Alex**: Made progress on his ticket, but had limited availability and will need to roll the ticket over into the next sprint. No blockers.
 - **Yinlong**: Implemented the frontend Create Listing page (without backend API data submission), including comprehensive field validation and Google Maps API address autocomplete. In the database, added an optional Amenities column to the listings table. No blockers.
 - **John**: Focused on other projects this week and will work on infrastructure tickets next sprint. No blockers.
 
@@ -103,8 +103,8 @@ For Sprint 4 (10/26–11/08), the team committed to 51 story points focused on d
 
 ### Daily Scrum #1
 
-- **Alex**: Finished the admin dashboard ticket. Next steps are working on the Implement Admin Approvals Queue ticket to complete this week. No blockers.
 - **Bryce**: Completed the rentals search page, including local mock data for functional verification. Next steps are opening the pull request for team review and beginning work on the listing details page. No blockers.
+- **Alex**: Finished the admin dashboard ticket. Next steps are working on the Implement Admin Approvals Queue ticket to complete this week. No blockers.
 - **Yinlong**: Finished implementing the backend API and tests for listing creation, along with a redirect target page post-submission. Next steps are continuing end-to-end integration for the create listing workflow. No blockers.
 - **John**: Containerized the database and established automated application deployment to the staging environment. Next steps are provisioning the auto-scaled, load-balanced cloud infrastructure for the production environment. No blockers.
 
