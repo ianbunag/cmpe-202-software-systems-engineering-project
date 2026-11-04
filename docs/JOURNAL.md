@@ -103,6 +103,11 @@ For Sprint 4 (10/26–11/08), the team committed to 51 story points focused on d
 
 ### Daily Scrum #1
 
+- **Alex**: Finished the admin dashboard ticket. Next steps are working on the Implement Admin Approvals Queue ticket to complete this week. No blockers.
+- **Bryce**: Completed the rentals search page, including local mock data for functional verification. Next steps are opening the pull request for team review and beginning work on the listing details page. No blockers.
+- **Yinlong**: Finished implementing the backend API and tests for listing creation, along with a redirect target page post-submission. Next steps are continuing end-to-end integration for the create listing workflow. No blockers.
+- **John**: Containerized the database and established automated application deployment to the staging environment. Next steps are provisioning the auto-scaled, load-balanced cloud infrastructure for the production environment. No blockers.
+
 ### Daily Scrum #2
 
 ## Sprint #5 (11/09-11/22)
