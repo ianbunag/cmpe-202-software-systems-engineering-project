@@ -110,6 +110,11 @@ For Sprint 4 (10/26–11/08), the team committed to 51 story points focused on d
 
 ### Daily Scrum #2
 
+- **Bryce**: Focused on other projects this week, and will work on the Implement Listing Details Page ticket next. No blockers.
+- **Alex**: Nearly finished with the Implement Admin Approvals Queue ticket, with remaining work focused on testing. No blockers.
+- **Yinlong**: Focused on other project commitments this week, and will work on the Implement Edit Listing Page ticket next. No blockers.
+- **John**: Finished the production deployment configuration. No blockers.
+
 ## Sprint #5 (11/09-11/22)
 
 ### Sprint Planning
