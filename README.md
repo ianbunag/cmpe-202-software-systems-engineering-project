@@ -7,7 +7,7 @@
 | **B**ryce Takaha | Software Engineer (Customer) | [BryTak1](https://github.com/BryTak1) | bryce.takaha@sjsu.edu |
 | **A**lexander Barbieri | Software Engineer (Admin) | [nonsense-factory](https://github.com/nonsense-factory) | alexander.barbieri@sjsu.edu |
 | **Y**inlong Mi | Software Engineer (Host) | [mylcd](https://github.com/mylcd) | yinlong.mi@sjsu.edu |
-| **J**ohn Ian Buñag | Project Manager, Software Engineer (Support) | [ianbunag](https://github.com/ianbunag) | johnian.bunag@sjsu.edu |
+| **J**ohn Ian Buñag | Software Engineer (Foundation / Cloud) | [ianbunag](https://github.com/ianbunag) | johnian.bunag@sjsu.edu |
 
 ## Environments
 
@@ -28,12 +28,12 @@ All frontend and API endpoints support a [`/version`](https://bayjbnb-api.ianbun
 See [CONTRIBUTING.md](./CONTRIBUTING.md) and [INFRASTRUCTURE.md](INFRASTRUCTURE.md)
 ## Documentation
 
-- [Project Specification](docs/PROJECT_SPEC.md)
 - [Design Decisions](docs/DESIGN_DECISIONS.md)
 - [Diagrams](docs/DIAGRAMS.md)
 - [Wireframes & Features](docs/WIREFRAMES_AND_FEATURES.md)
-- [Backlog](https://github.com/users/ianbunag/projects/4/views/1)
+- [Completed Tasks](https://github.com/users/ianbunag/projects/4/views/8)
 - [Current Sprint](https://github.com/users/ianbunag/projects/4/views/9)
+- [Backlog](https://github.com/users/ianbunag/projects/4/views/1)
 - Sprint #1 (09/14-09/27)
   - [Sprint board](https://github.com/users/ianbunag/projects/4/views/2)
   - [Burndown chart](docs/burndown-charts/sprint-1.png)
@@ -58,6 +58,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) and [INFRASTRUCTURE.md](INFRASTRUCTURE.
   - [Sprint board](https://github.com/users/ianbunag/projects/4/views/7)
   - [Burndown chart](docs/burndown-charts/sprint-6.png)
   - [Journal](docs/JOURNAL.md#sprint-6-1123-1206)
+- [Project Specification](docs/PROJECT_SPEC.md)
 
 ## Implementation Patterns
 

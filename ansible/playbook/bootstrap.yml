@@ -1,4 +1,4 @@
-# Targeted for execution with Ansible 2.21.4.
+# Targeted for execution with Ansible 2.21.6.
 ---
 - name: Check if swapfile exists
   stat:
