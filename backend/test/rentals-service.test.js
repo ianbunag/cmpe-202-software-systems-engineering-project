@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
-    costRating, datesOfStay, resolveDayWindows, resolveStayAvailability, subtractWindows,
+    costRating, datesOfStay, resolveDayWindows, resolveRentalStay, resolveStayAvailability, subtractWindows,
 } from '../services/rentals.js';
 
 const LISTING = {operating_hours_start: null, operating_hours_end: null};
@@ -54,6 +54,26 @@ test('a stay is open only when every night has a window', () => {
     assert.equal(resolveStayAvailability(LISTING, EVERY_DAY, dates).scheduleOpen, true);
     assert.equal(resolveStayAvailability(LISTING, blocked, dates).scheduleOpen, false);
     assert.equal(resolveStayAvailability(LISTING, [], dates).scheduleOpen, false);
+});
+
+test('a directly opened listing checks guest capacity and booking conflicts', () => {
+    const listing = {...LISTING, max_guests: 2};
+    const stay = {checkInDate: '2026-11-10', nights: 2, checkInTime: null, guests: 2};
+    const open = resolveRentalStay(listing, EVERY_DAY, stay, false);
+    assert.equal(open.scheduleOpen, true);
+    assert.deepEqual(open.availableTimes, [{start: '00:00:00', end: '23:59:59'}]);
+
+    assert.equal(resolveRentalStay(listing, EVERY_DAY, {...stay, guests: 3}, false).scheduleOpen, false);
+
+    const booked = resolveRentalStay(listing, EVERY_DAY, stay, true);
+    assert.equal(booked.hasBookingConflict, true);
+    assert.deepEqual(booked.availableTimes, []);
+});
+
+test('a listing opened without a stay has no availability', () => {
+    assert.deepEqual(resolveRentalStay({...LISTING, max_guests: 2}, [], null, false), {
+        availableTimes: [], scheduleOpen: false, hasBookingConflict: false,
+    });
 });
 
 test('check-in time must fall in an open window and operating hours', () => {

@@ -12,6 +12,7 @@ import PrivacyPage from './pages/privacy.jsx';
 import TermsPage from './pages/terms.jsx';
 import NewListingPage from './pages/listings/new.jsx';
 import RentalsPage from './pages/rentals/index.jsx';
+import RentalDetailsPage from './pages/rentals/details.jsx';
 import AdminDashboardPage from './pages/admin/index.jsx';
 
 export default function AppRouter() {
@@ -34,10 +35,7 @@ export default function AppRouter() {
                         path="/rentals/:id"
                         element={
                             <GuardedPage allowedRoles={['customer']}>
-                                <PlaceholderPage
-                                    heading="Rental Details"
-                                    message="View listing details and book your stay."
-                                />
+                                <RentalDetailsPage/>
                             </GuardedPage>
                         }
                     />

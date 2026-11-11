@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
-    createSearchValues, formatCents, formatTime, formatWindow, hasSearch, toSearchParams, validateSearch,
+    createSearchValues, formatCents, formatStayDate, formatTime, formatWindow, hasSearch, isListingId, rentalRequestPath,
+    toSearchParams, toStayQuery, validateSearch,
 } from '../src/pages/rentals/rental-search.js';
 
 const TODAY = '2026-11-01';
@@ -35,6 +36,27 @@ test('validates the search before navigating', () => {
     assert.ok(validateSearch(values({guests: '1.5'}), TODAY).guests);
     assert.ok(validateSearch(values({zipCode: '123'}), TODAY).zipCode);
     assert.deepEqual(validateSearch(values({nights: '14', zipCode: '95113-1234'}), TODAY), {});
+});
+
+test('accepts only numeric listing ids', () => {
+    assert.equal(isListingId('7'), true);
+    for (const id of ['0', 'abc', '../example', '7/photos', '-1', '1.5', '']) assert.equal(isListingId(id), false, id);
+});
+
+test('forwards only stay parameters to the details API', () => {
+    const params = new URLSearchParams('checkInDate=2026-11-13&nights=3&guests=2&city=San+Jose&availableOnly=false');
+    assert.equal(toStayQuery(params), 'checkInDate=2026-11-13&nights=3&guests=2');
+    assert.equal(toStayQuery(new URLSearchParams('guests=2&city=San+Jose')), '');
+});
+
+test('builds the details API path without allowing path traversal', () => {
+    assert.equal(rentalRequestPath('7', ''), '/customer/rentals/7');
+    assert.equal(rentalRequestPath('7', 'nights=3'), '/customer/rentals/7?nights=3');
+    assert.equal(rentalRequestPath('../example', ''), '/customer/rentals/..%2Fexample');
+});
+
+test('formats stay dates without shifting the calendar day', () => {
+    assert.equal(formatStayDate('2026-11-13'), 'Nov 13, 2026');
 });
 
 test('formats prices and times for display', () => {
