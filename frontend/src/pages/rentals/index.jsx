@@ -1,7 +1,9 @@
 import {useEffect, useState} from 'react';
 import {useSearchParams} from 'react-router';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
+import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import {CircularProgressBar} from '../../components/loading-wrapper.jsx';
@@ -9,11 +11,13 @@ import useTitle from '../../hooks/use-title.js';
 import {apiFetch} from '../../services/api.js';
 import RentalCard from './rental-card.jsx';
 import {hasSearch, toBackendQuery, toSearchParams} from './rental-search.js';
+import RentalsMap from './rentals-map.jsx';
 import SearchForm from './search-form.jsx';
 
 export default function RentalsPage() {
     useTitle('Vacation Rentals');
     const [searchParams, setSearchParams] = useSearchParams();
+    const [selectedId, setSelectedId] = useState(null);
     const query = searchParams.toString();
     const searching = hasSearch(searchParams);
     const [result, setResult] = useState({query: null, rentals: [], nights: 0, error: null, errors: {}});
@@ -29,6 +33,12 @@ export default function RentalsPage() {
     }, [query, searching]);
 
     const shown = searching && !loading ? result : {rentals: [], error: null, errors: {}};
+
+    const searchLat = searchParams.get('latitude');
+    const searchLng = searchParams.get('longitude');
+    const searchCenter = searchLat && searchLng && !Number.isNaN(Number(searchLat)) && !Number.isNaN(Number(searchLng))
+        ? {lat: Number(searchLat), lng: Number(searchLng)}
+        : undefined;
 
     return (
         <Container maxWidth="lg" sx={{py: {xs: 6, md: 8}}}>
@@ -57,9 +67,42 @@ export default function RentalsPage() {
                             : 'No homes match your search. Try different dates or a wider location.'}
                     </Typography>
                 )}
-                {shown.rentals.map((rental) => (
-                    <RentalCard key={rental.id} rental={rental} nights={shown.nights} searchQuery={query}/>
-                ))}
+                {shown.rentals.length > 0 && (
+                    <Grid container spacing={3} sx={{alignItems: 'flex-start'}}>
+                        <Grid size={{xs: 12, lg: 7}}>
+                            <Stack spacing={3}>
+                                {shown.rentals.map((rental) => (
+                                    <RentalCard
+                                        key={rental.id}
+                                        rental={rental}
+                                        nights={shown.nights}
+                                        searchQuery={query}
+                                        selected={String(selectedId) === String(rental.id)}
+                                        onSelect={setSelectedId}
+                                    />
+                                ))}
+                            </Stack>
+                        </Grid>
+                        <Grid size={{xs: 12, lg: 5}}>
+                            <Box
+                                sx={{
+                                    position: {lg: 'sticky'},
+                                    top: {lg: 88},
+                                    height: {xs: 400, lg: 'calc(100vh - 120px)'},
+                                    minHeight: 400,
+                                }}
+                            >
+                                <RentalsMap
+                                    rentals={shown.rentals}
+                                    selectedId={selectedId}
+                                    onSelect={setSelectedId}
+                                    center={searchCenter}
+                                    sx={{height: '100%'}}
+                                />
+                            </Box>
+                        </Grid>
+                    </Grid>
+                )}
             </Stack>
         </Container>
     );
