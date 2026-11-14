@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useCallback, useState} from 'react';
 import Button from '@mui/material/Button';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Grid from '@mui/material/Grid';
@@ -22,8 +22,11 @@ export default function SearchForm({params, serverErrors = {}, onSearch}) {
         }));
     }
 
-    function handleAddressSelect(placeAddress, prediction) {
-        const addressText = prediction?.text ? prediction.text.toString() : (placeAddress.street_address || '');
+    const handleAddressSelect = useCallback((placeAddress, prediction) => {
+        const addressText = (typeof prediction?.text?.toString === 'function' && prediction.text.toString())
+            || prediction?.description
+            || placeAddress.street_address
+            || '';
         setValues((previous) => ({
             ...previous,
             address: addressText,
@@ -33,7 +36,7 @@ export default function SearchForm({params, serverErrors = {}, onSearch}) {
             latitude: placeAddress.latitude !== null && placeAddress.latitude !== undefined ? String(placeAddress.latitude) : '',
             longitude: placeAddress.longitude !== null && placeAddress.longitude !== undefined ? String(placeAddress.longitude) : '',
         }));
-    }
+    }, []);
 
     function handleAddressInputChange(input) {
         setValues((previous) => ({

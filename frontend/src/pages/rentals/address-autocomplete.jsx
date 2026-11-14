@@ -11,8 +11,13 @@ import {TEXT_LIMITS} from './rental-search.js';
 
 export default function AddressAutocomplete({value, onInputChange, onSelect, onBlur, error}) {
     const search = useRef(null);
+    const onSelectRef = useRef(onSelect);
     const [state, setState] = useState({options: [], loading: false, message: ''});
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+
+    useEffect(() => {
+        onSelectRef.current = onSelect;
+    });
 
     useEffect(() => {
         if (!apiKey) return undefined;
@@ -20,12 +25,12 @@ export default function AddressAutocomplete({value, onInputChange, onSelect, onB
             loadPlaces: () => loadPlacesLibrary(apiKey),
             onState: setState,
             onSelect: (placeAddress, prediction) => {
-                onSelect(placeAddress, prediction);
+                onSelectRef.current?.(placeAddress, prediction);
             },
         });
         search.current = controller;
         return () => controller.dispose();
-    }, [apiKey, onSelect]);
+    }, [apiKey]);
 
     return (
         <Autocomplete
@@ -38,8 +43,14 @@ export default function AddressAutocomplete({value, onInputChange, onSelect, onB
             inputValue={value}
             loading={state.loading}
             loadingText="Finding addresses…"
-            getOptionLabel={(option) => typeof option === 'string' ? option : option.text.toString()}
-            getOptionKey={(option) => typeof option === 'string' ? option : option.placeId}
+            getOptionLabel={(option) => {
+                if (typeof option === 'string') return option;
+                return (typeof option?.text?.toString === 'function' && option.text.toString()) || option?.description || '';
+            }}
+            getOptionKey={(option) => {
+                if (typeof option === 'string') return option;
+                return option?.placeId || option?.place_id || (typeof option?.text?.toString === 'function' && option.text.toString()) || option?.description || '';
+            }}
             onInputChange={(_, input, reason) => {
                 if (reason !== 'input' && reason !== 'clear') return;
                 onInputChange(input);
@@ -47,6 +58,10 @@ export default function AddressAutocomplete({value, onInputChange, onSelect, onB
             }}
             onChange={(_, prediction) => {
                 if (prediction && typeof prediction !== 'string') {
+                    const text = (typeof prediction.text?.toString === 'function' && prediction.text.toString())
+                        || prediction.description
+                        || '';
+                    if (text) onInputChange(text);
                     search.current?.select(prediction);
                 }
             }}
