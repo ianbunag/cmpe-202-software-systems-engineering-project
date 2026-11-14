@@ -22,19 +22,11 @@ export function createInfoWindowContent(rental) {
     const state = rental?.address?.state ? `, ${escapeHtml(rental.address.state)}` : '';
     const zip = rental?.address?.zipCode ? ` ${escapeHtml(rental.address.zipCode)}` : '';
 
-    return `
-      <div style="font-family: inherit; font-size: 13px; max-width: 220px; padding: 4px; color: #222;">
-        <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px; line-height: 1.3;">
-          ${escapeHtml(rental?.name || '')}
-        </div>
-        <div style="color: #666; margin-bottom: 6px; font-size: 12px;">
-          ${street}${city}${state}${zip}
-        </div>
-        <div style="font-weight: 700; color: #111; font-size: 14px;">
-          ${formattedPrice} <span style="font-weight: 400; color: #666; font-size: 12px;">/ night</span>
-        </div>
-      </div>
-    `;
+    return `<div style="font-family: inherit; font-size: 13px; max-width: 220px; color: #222; padding-right: 20px;">`
+        + `<div style="font-weight: 700; font-size: 14px; margin: 0 0 4px 0; line-height: 1.3;">${escapeHtml(rental?.name || '')}</div>`
+        + `<div style="color: #666; margin: 0 0 6px 0; font-size: 12px;">${street}${city}${state}${zip}</div>`
+        + `<div style="font-weight: 700; color: #111; font-size: 14px;">${formattedPrice} <span style="font-weight: 400; color: #666; font-size: 12px;">/ night</span></div>`
+        + `</div>`;
 }
 
 function escapeHtml(text) {

@@ -217,7 +217,30 @@ export default function RentalsMap({
                 ref={containerRef}
                 role="region"
                 aria-label="Rental locations map"
-                sx={{width: '100%', height: '100%', minHeight: 350}}
+                sx={{
+                    width: '100%',
+                    height: '100%',
+                    minHeight: 350,
+                    // Strictly scoped to the InfoWindows rendered inside this map container:
+                    '& .gm-style .gm-style-iw-c': {
+                        padding: '12px 14px !important',
+                    },
+                    '& .gm-style .gm-style-iw-chr': {
+                        height: '0 !important',
+                        minHeight: '0 !important',
+                        margin: '0 !important',
+                        padding: '0 !important',
+                    },
+                    '& .gm-style .gm-ui-hover-effect': {
+                        top: '2px !important',
+                        right: '2px !important',
+                        position: 'absolute !important',
+                    },
+                    '& .gm-style .gm-style-iw-d': {
+                        overflow: 'hidden !important',
+                        padding: '0 !important',
+                    },
+                }}
             />
         </Paper>
     );
