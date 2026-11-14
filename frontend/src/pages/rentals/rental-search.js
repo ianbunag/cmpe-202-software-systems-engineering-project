@@ -1,7 +1,8 @@
 export const MAX_STAY_NIGHTS = 14;
 export const MAX_GUESTS = 50;
-export const SEARCH_FIELDS = ['checkInDate', 'checkInTime', 'nights', 'guests', 'availableOnly', 'city', 'state', 'zipCode'];
-export const TEXT_LIMITS = {city: 100, state: 100, zipCode: 10};
+export const SEARCH_FIELDS = ['checkInDate', 'checkInTime', 'nights', 'guests', 'availableOnly', 'address', 'city', 'state', 'zipCode', 'latitude', 'longitude'];
+export const BACKEND_SEARCH_FIELDS = ['checkInDate', 'checkInTime', 'nights', 'guests', 'availableOnly', 'city', 'state', 'zipCode'];
+export const TEXT_LIMITS = {address: 200, city: 100, state: 100, zipCode: 10};
 
 export function createSearchValues(params = new URLSearchParams()) {
     return {
@@ -10,9 +11,12 @@ export function createSearchValues(params = new URLSearchParams()) {
         nights: params.get('nights') || '1',
         guests: params.get('guests') || '1',
         availableOnly: params.get('availableOnly') !== 'false',
+        address: params.get('address') || '',
         city: params.get('city') || '',
         state: params.get('state') || '',
         zipCode: params.get('zipCode') || '',
+        latitude: params.get('latitude') || '',
+        longitude: params.get('longitude') || '',
     };
 }
 
@@ -31,10 +35,10 @@ export function validateSearch(values, today = localDate()) {
     if (!isWholeNumberBetween(values.nights, 1, MAX_STAY_NIGHTS)) errors.nights = `Stays are 1 to ${MAX_STAY_NIGHTS} nights.`;
     if (!isWholeNumberBetween(values.guests, 1, MAX_GUESTS)) errors.guests = `Enter 1 to ${MAX_GUESTS} guests.`;
 
-    for (const field of ['city', 'state']) {
-        if ([...values[field].trim()].length > TEXT_LIMITS[field]) errors[field] = 'This value is too long.';
+    for (const field of ['address', 'city', 'state']) {
+        if (values[field] && [...values[field].trim()].length > TEXT_LIMITS[field]) errors[field] = 'This value is too long.';
     }
-    if (values.zipCode.trim() && !/^\d{5}(?:-\d{4})?$/.test(values.zipCode.trim())) errors.zipCode = 'Enter a 5-digit ZIP code or ZIP+4.';
+    if (values.zipCode?.trim() && !/^\d{5}(?:-\d{4})?$/.test(values.zipCode.trim())) errors.zipCode = 'Enter a 5-digit ZIP code or ZIP+4.';
     return errors;
 }
 
@@ -50,6 +54,17 @@ export function toSearchParams(values) {
         if (value) params.set(field, value);
     }
     return params;
+}
+
+export function toBackendQuery(params) {
+    const backendParams = new URLSearchParams();
+    for (const field of BACKEND_SEARCH_FIELDS) {
+        const value = params.get(field);
+        if (value !== null && value !== '') {
+            backendParams.set(field, value);
+        }
+    }
+    return backendParams.toString();
 }
 
 export function formatCents(cents) {
