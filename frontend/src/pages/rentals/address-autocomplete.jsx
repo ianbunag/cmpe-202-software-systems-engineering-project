@@ -9,7 +9,7 @@ import {createAddressSearch} from '../../services/address-search.js';
 import {loadPlacesLibrary} from '../../services/google-maps.js';
 import {TEXT_LIMITS} from './rental-search.js';
 
-export default function AddressAutocomplete({value, onInputChange, onSelect, onBlur, error}) {
+export default function AddressAutocomplete({value, onInputChange, onSelect, onClear, onBlur, error}) {
     const search = useRef(null);
     const onSelectRef = useRef(onSelect);
     const [state, setState] = useState({options: [], loading: false, message: ''});
@@ -52,7 +52,16 @@ export default function AddressAutocomplete({value, onInputChange, onSelect, onB
                 return option?.placeId || option?.place_id || (typeof option?.text?.toString === 'function' && option.text.toString()) || option?.description || '';
             }}
             onInputChange={(_, input, reason) => {
-                if (reason !== 'input' && reason !== 'clear') return;
+                if (reason === 'clear') {
+                    if (onClear) {
+                        onClear();
+                    } else {
+                        onInputChange('');
+                    }
+                    search.current?.dismiss();
+                    return;
+                }
+                if (reason !== 'input') return;
                 onInputChange(input);
                 search.current?.search(input);
             }}

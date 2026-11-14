@@ -6,13 +6,18 @@ import Paper from '@mui/material/Paper';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import AddressAutocomplete from './address-autocomplete.jsx';
-import {createSearchValues, localDate, MAX_GUESTS, MAX_STAY_NIGHTS, TEXT_LIMITS, validateSearch} from './rental-search.js';
+import {createSearchValues, hasSearch, localDate, MAX_GUESTS, MAX_STAY_NIGHTS, TEXT_LIMITS, validateSearch} from './rental-search.js';
 
-export default function SearchForm({params, serverErrors = {}, onSearch}) {
+export default function SearchForm({params, serverErrors = {}, onSearch, onClear = null}) {
     const [values, setValues] = useState(() => createSearchValues(params));
     const [attempted, setAttempted] = useState(false);
     const errors = validateSearch(values);
     const today = localDate();
+
+    const hasFilters = hasSearch(params) || Boolean(
+        values.checkInDate || values.address || values.city || values.state || values.zipCode
+        || values.checkInTime || values.nights !== '1' || values.guests !== '1' || !values.availableOnly,
+    );
 
     function updateField(name, value) {
         setValues((previous) => ({
@@ -44,6 +49,24 @@ export default function SearchForm({params, serverErrors = {}, onSearch}) {
             address: input,
             ...(input.trim() === '' ? {latitude: '', longitude: ''} : {}),
         }));
+    }
+
+    function handleAddressClear() {
+        setValues((previous) => ({
+            ...previous,
+            address: '',
+            city: '',
+            state: '',
+            zipCode: '',
+            latitude: '',
+            longitude: '',
+        }));
+    }
+
+    function handleReset() {
+        setValues(createSearchValues());
+        setAttempted(false);
+        if (onClear) onClear();
     }
 
     function handleSubmit(event) {
@@ -105,6 +128,7 @@ export default function SearchForm({params, serverErrors = {}, onSearch}) {
                         value={values.address}
                         onInputChange={handleAddressInputChange}
                         onSelect={handleAddressSelect}
+                        onClear={handleAddressClear}
                         error={attempted && errors.address}
                     />
                 </Grid>
@@ -126,7 +150,19 @@ export default function SearchForm({params, serverErrors = {}, onSearch}) {
                         label="Only show available rentals"
                     />
                 </Grid>
-                <Grid size={{xs: 12, sm: 6}} sx={{display: 'flex', justifyContent: {sm: 'flex-end'}, alignItems: 'center'}}>
+                <Grid size={{xs: 12, sm: 6}} sx={{display: 'flex', justifyContent: {sm: 'flex-end'}, alignItems: 'center', gap: 1.5}}>
+                    {hasFilters && (
+                        <Button
+                            type="button"
+                            variant="outlined"
+                            color="inherit"
+                            size="large"
+                            onClick={handleReset}
+                            sx={{textTransform: 'none', fontWeight: 600, px: 3}}
+                        >
+                            Clear
+                        </Button>
+                    )}
                     <Button type="submit" variant="contained" size="large" sx={{textTransform: 'none', fontWeight: 700, px: 5}}>
                         Search
                     </Button>

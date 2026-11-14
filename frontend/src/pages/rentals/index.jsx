@@ -54,6 +54,10 @@ export default function RentalsPage() {
                 params={searchParams}
                 serverErrors={shown.errors}
                 onSearch={(values) => setSearchParams(toSearchParams(values))}
+                onClear={() => {
+                    setSearchParams({});
+                    setSelectedId(null);
+                }}
             />
 
             <Stack component="section" aria-label="Search results" aria-busy={loading} spacing={3} sx={{mt: 4}}>
