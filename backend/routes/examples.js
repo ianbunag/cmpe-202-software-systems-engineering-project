@@ -14,12 +14,6 @@ router.get('/knex', async (req, res) => {
     });
 });
 
-router.get('/not-found', async (req, res) => {
-    // Simulate network delay to demonstrate loading state.
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    sendNotFound(res, 'The requested example resource was not found.');
-});
-
 router.get('/error', async () => {
     // Simulate an unexpected error to demonstrate the global error handler.
     throw new Error('This is a simulated internal server error.');
