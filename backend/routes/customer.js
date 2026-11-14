@@ -17,10 +17,6 @@ export function createCustomerRouter({
     const router = Router();
     router.use(authenticate);
 
-    router.get('/example', (req, res) => {
-        res.json({success: true, message: 'Welcome to the Customer API.', user: req.user});
-    });
-
     router.get('/rentals', async (req, res, next) => {
         const {search, errors} = validateRentalSearch(req.query, today());
         if (Object.keys(errors).length) {

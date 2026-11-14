@@ -7,14 +7,6 @@ const router = Router();
 
 router.use(requireAuth(['admin']));
 
-router.get('/example', (req, res) => {
-  res.json({
-    success: true,
-    message: 'Welcome to the Admin API.',
-    user: req.user,
-  });
-});
-
 // The database's own calendar date, so every number in one response shares a single "today".
 async function getDatabaseToday() {
   const [rows] = await knex.raw("SELECT DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS today");
