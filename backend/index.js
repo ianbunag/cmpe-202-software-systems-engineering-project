@@ -19,7 +19,6 @@ app.use('/auth', authRouter);
 app.use('/customer', customerRouter);
 app.use('/host', hostRouter);
 app.use('/admin', adminRouter);
-app.use('/utilities', utilitiesRouter);
 app.use('/examples', examplesRouter);
 app.get('/version', getVersion);
 app.use(notFound);
