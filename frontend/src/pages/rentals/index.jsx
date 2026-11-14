@@ -8,7 +8,7 @@ import {CircularProgressBar} from '../../components/loading-wrapper.jsx';
 import useTitle from '../../hooks/use-title.js';
 import {apiFetch} from '../../services/api.js';
 import RentalCard from './rental-card.jsx';
-import {hasSearch, toSearchParams} from './rental-search.js';
+import {hasSearch, toBackendQuery, toSearchParams} from './rental-search.js';
 import SearchForm from './search-form.jsx';
 
 export default function RentalsPage() {
@@ -67,7 +67,8 @@ export default function RentalsPage() {
 
 async function fetchRentals(query) {
     try {
-        const response = await apiFetch(`/customer/rentals?${query}`);
+        const backendQuery = toBackendQuery(new URLSearchParams(query));
+        const response = await apiFetch(`/customer/rentals?${backendQuery}`);
         const body = await response.json().catch(() => null);
         if (!response.ok || !body?.success) {
             return {

@@ -5,6 +5,7 @@ import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
+import AddressAutocomplete from './address-autocomplete.jsx';
 import {createSearchValues, localDate, MAX_GUESTS, MAX_STAY_NIGHTS, TEXT_LIMITS, validateSearch} from './rental-search.js';
 
 export default function SearchForm({params, serverErrors = {}, onSearch}) {
@@ -14,7 +15,32 @@ export default function SearchForm({params, serverErrors = {}, onSearch}) {
     const today = localDate();
 
     function updateField(name, value) {
-        setValues((previous) => ({...previous, [name]: value}));
+        setValues((previous) => ({
+            ...previous,
+            [name]: value,
+            ...(name === 'city' || name === 'state' || name === 'zipCode' ? {latitude: '', longitude: ''} : {}),
+        }));
+    }
+
+    function handleAddressSelect(placeAddress, prediction) {
+        const addressText = prediction?.text ? prediction.text.toString() : (placeAddress.street_address || '');
+        setValues((previous) => ({
+            ...previous,
+            address: addressText,
+            city: placeAddress.city || previous.city,
+            state: placeAddress.state || previous.state,
+            zipCode: placeAddress.zip_code || previous.zipCode,
+            latitude: placeAddress.latitude !== null && placeAddress.latitude !== undefined ? String(placeAddress.latitude) : '',
+            longitude: placeAddress.longitude !== null && placeAddress.longitude !== undefined ? String(placeAddress.longitude) : '',
+        }));
+    }
+
+    function handleAddressInputChange(input) {
+        setValues((previous) => ({
+            ...previous,
+            address: input,
+            ...(input.trim() === '' ? {latitude: '', longitude: ''} : {}),
+        }));
     }
 
     function handleSubmit(event) {
@@ -70,6 +96,16 @@ export default function SearchForm({params, serverErrors = {}, onSearch}) {
                     required: true, type: 'number', size: {sm: 6, md: 3},
                     slotProps: {htmlInput: {min: 1, max: MAX_GUESTS, inputMode: 'numeric'}},
                 })}
+
+                <Grid size={{xs: 12}}>
+                    <AddressAutocomplete
+                        value={values.address}
+                        onInputChange={handleAddressInputChange}
+                        onSelect={handleAddressSelect}
+                        error={attempted && errors.address}
+                    />
+                </Grid>
+
                 {field('city', 'City', {size: {sm: 4}, autoComplete: 'address-level2', slotProps: {htmlInput: {maxLength: TEXT_LIMITS.city}}})}
                 {field('state', 'State', {size: {sm: 4}, autoComplete: 'address-level1', slotProps: {htmlInput: {maxLength: TEXT_LIMITS.state}}})}
                 {field('zipCode', 'ZIP code', {
