@@ -4,12 +4,13 @@ import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import {loadMapsLibrary} from '../../services/google-maps.js';
+import {loadMapsLibrary, loadMarkerLibrary} from '../../services/google-maps.js';
 import {
     createInfoWindowContent,
     DEFAULT_CENTER,
     DEFAULT_ZOOM,
     getValidCoordinates,
+    MAX_AUTO_ZOOM,
 } from './rentals-map-utils.js';
 
 export {createInfoWindowContent, getValidCoordinates};
@@ -23,23 +24,23 @@ export default function RentalsMap({
     sx = {},
 }) {
     const containerRef = useRef(null);
-    const mapInstance = useRef(null);
+    const [map, setMap] = useState(null);
     const markersRef = useRef([]);
     const infoWindowRef = useRef(null);
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
     const [loading, setLoading] = useState(() => Boolean(apiKey));
     const [error, setError] = useState(null);
 
-    // Initialize Map instance once library is loaded
+    // Initialize Map instance once libraries are loaded
     useEffect(() => {
         if (!apiKey) return undefined;
 
         let active = true;
 
-        loadMapsLibrary(apiKey)
+        Promise.all([loadMapsLibrary(apiKey), loadMarkerLibrary(apiKey)])
             .then(() => {
                 if (!active || !containerRef.current) return;
-                const map = new window.google.maps.Map(containerRef.current, {
+                const mapInstance = new window.google.maps.Map(containerRef.current, {
                     center,
                     zoom,
                     mapTypeControl: false,
@@ -47,8 +48,8 @@ export default function RentalsMap({
                     fullscreenControl: true,
                     zoomControl: true,
                 });
-                mapInstance.current = map;
                 infoWindowRef.current = new window.google.maps.InfoWindow();
+                setMap(mapInstance);
                 setLoading(false);
             })
             .catch(() => {
@@ -63,9 +64,19 @@ export default function RentalsMap({
         };
     }, [apiKey, center, zoom]);
 
-    // Update pins when rentals or map instance changes
+    // Ensure map redraws accurately when container resizes
     useEffect(() => {
-        if (!mapInstance.current || !window.google?.maps) return undefined;
+        if (!map || !containerRef.current) return undefined;
+        const observer = new ResizeObserver(() => {
+            window.google.maps?.event?.trigger(map, 'resize');
+        });
+        observer.observe(containerRef.current);
+        return () => observer.disconnect();
+    }, [map]);
+
+    // Update pins & fit bounds whenever rentals or map changes
+    useEffect(() => {
+        if (!map || !window.google?.maps) return undefined;
 
         // Clear existing markers
         markersRef.current.forEach(({marker, listener}) => {
@@ -78,7 +89,6 @@ export default function RentalsMap({
             infoWindowRef.current.close();
         }
 
-        const map = mapInstance.current;
         const bounds = new window.google.maps.LatLngBounds();
         let validCount = 0;
 
@@ -105,30 +115,36 @@ export default function RentalsMap({
         }
 
         if (validCount > 0) {
-            map.fitBounds(bounds, {top: 40, right: 40, bottom: 40, left: 40});
-            if (validCount === 1) {
-                const idleListener = window.google.maps.event.addListenerOnce(map, 'idle', () => {
-                    if (map.getZoom() > 14) map.setZoom(14);
-                });
-                return () => window.google.maps.event.removeListener(idleListener);
-            }
-        } else if (center) {
+            window.google.maps.event.trigger(map, 'resize');
+            // Fit all pins with 50px margins so no pins are cut off at edges
+            map.fitBounds(bounds, {top: 50, right: 50, bottom: 50, left: 50});
+
+            // Prevent over-zooming when pins are in the same neighborhood or only 1 pin exists
+            const idleListener = window.google.maps.event.addListenerOnce(map, 'idle', () => {
+                if (map.getZoom() > MAX_AUTO_ZOOM) {
+                    map.setZoom(MAX_AUTO_ZOOM);
+                }
+            });
+            return () => window.google.maps.event.removeListener(idleListener);
+        }
+
+        if (center) {
             map.setCenter(center);
             map.setZoom(zoom);
         }
 
         return undefined;
-    }, [rentals, onSelect, center, zoom]);
+    }, [map, rentals, onSelect, center, zoom]);
 
     // Highlight selected rental pin if selectedId changes
     useEffect(() => {
-        if (!selectedId || !infoWindowRef.current || !mapInstance.current) return;
+        if (!selectedId || !infoWindowRef.current || !map) return;
         const entry = markersRef.current.find((item) => String(item.id) === String(selectedId));
         if (entry) {
             infoWindowRef.current.setContent(createInfoWindowContent(entry.rental));
-            infoWindowRef.current.open({anchor: entry.marker, map: mapInstance.current});
+            infoWindowRef.current.open({anchor: entry.marker, map});
         }
-    }, [selectedId]);
+    }, [map, selectedId]);
 
     if (!apiKey) {
         return (

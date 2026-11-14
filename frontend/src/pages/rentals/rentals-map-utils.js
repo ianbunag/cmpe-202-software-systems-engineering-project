@@ -2,10 +2,13 @@ import {formatCents} from './rental-search.js';
 
 export const DEFAULT_CENTER = {lat: 37.3382, lng: -121.8863}; // San Jose, CA
 export const DEFAULT_ZOOM = 11;
+export const MAX_AUTO_ZOOM = 14;
 
 export function getValidCoordinates(rental) {
-    const lat = rental?.address?.latitude;
-    const lng = rental?.address?.longitude;
+    const rawLat = rental?.address?.latitude;
+    const rawLng = rental?.address?.longitude;
+    const lat = typeof rawLat === 'number' ? rawLat : (rawLat !== null && rawLat !== '' ? Number(rawLat) : null);
+    const lng = typeof rawLng === 'number' ? rawLng : (rawLng !== null && rawLng !== '' ? Number(rawLng) : null);
     if (typeof lat === 'number' && Number.isFinite(lat) && typeof lng === 'number' && Number.isFinite(lng)) {
         return {lat, lng};
     }

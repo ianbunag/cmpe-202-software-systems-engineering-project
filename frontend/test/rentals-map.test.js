@@ -27,7 +27,8 @@ test('getValidCoordinates rejects invalid, missing, or non-finite coordinates', 
     assert.equal(getValidCoordinates({address: null}), null);
     assert.equal(getValidCoordinates({address: {latitude: null, longitude: -122.1}}), null);
     assert.equal(getValidCoordinates({address: {latitude: 37.1, longitude: null}}), null);
-    assert.equal(getValidCoordinates({address: {latitude: '37.1', longitude: '-122.1'}}), null);
+    assert.deepEqual(getValidCoordinates({address: {latitude: '37.1', longitude: '-122.1'}}), {lat: 37.1, lng: -122.1});
+    assert.equal(getValidCoordinates({address: {latitude: 'invalid', longitude: '-122.1'}}), null);
     assert.equal(getValidCoordinates({address: {latitude: NaN, longitude: -122.1}}), null);
     assert.equal(getValidCoordinates({address: {latitude: 37.1, longitude: Infinity}}), null);
 });
