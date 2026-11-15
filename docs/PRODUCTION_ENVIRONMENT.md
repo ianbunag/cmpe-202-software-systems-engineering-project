@@ -1,5 +1,7 @@
 # Production Environment
 
+For an architectural overview, see the [High-Level Infrastructure Overview](HIGH_LEVEL_INFRASTRUCTURE_OVERVIEW.md).
+
 ## URLs
 
 | Component | URL | Notes |
