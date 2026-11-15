@@ -8,6 +8,8 @@ This document contains architectural UML diagrams for the vacation rental applic
 
 ![Deployment Diagram](deployment-diagram.png)
 
+For a detailed breakdown of the architecture, see the [High-Level Infrastructure Overview](HIGH_LEVEL_INFRASTRUCTURE_OVERVIEW.md).
+
 ---
 
 ## Component Diagrams
