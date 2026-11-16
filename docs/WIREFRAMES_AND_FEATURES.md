@@ -10,13 +10,11 @@ This document tracks UI wireframes and key features for each screen.
 
 ### Key Features
 
-- **Navigation Bar**: Brand logo, role-based navigation (Customer, Host, Admin), and Sign In / Logout button.
-- **Hero Section**: Headline copy, showcase imagery, and a dynamic CTA button that adapts to the active user role (`Explore Rentals`, `Go to Dashboard`, or `Sign In`).
-- **Feature Highlights**:
-  - **Guests**: Search rentals (up to 14 days) by dates and location, Google Maps integration, reviews, and booking.
-  - **Hosts**: Listing management, photo uploads, booking availability rules, and 30/60/90-day analytics by zip code.
-  - **Platform Standards**: Admin review and approval for new rentals, listing moderation, and role-based security.
-- **Footer**: Links to Company Details, Terms of Service, and Privacy Policy.
+- **Hero Presentation and Role Adaptation**: Welcoming showcase with a dynamic action button that prompts guests to browse rentals, guides active hosts and admins to their dashboard, or directs new visitors to sign in.
+- **Audience Highlights**:
+  - **Guests**: Overview of searching stays up to 14 days, exploring rentals on an interactive map, reading verified reviews, and reserving properties.
+  - **Hosts**: Overview of listing homes, uploading photos, establishing booking availability calendars, and tracking 30, 60, and 90-day rental analytics by zip code.
+  - **Platform Standards**: Overview of mandatory administrative review and property verification before rentals appear on the platform.
 
 ---
 
@@ -26,13 +24,12 @@ This document tracks UI wireframes and key features for each screen.
 
 ### Key Features
 
-- **Google SSO**: One-click authentication with Google OAuth via Firebase Authentication.
-- **Email & Password Authentication**: Standard email and password form supporting both sign-in and direct registration toggle.
-- **Role-Based Redirection**:
-  - Existing registered users are routed immediately to their role-specific dashboard (`/rentals` for Customers, `/host` for Hosts, `/admin` for Admins).
-  - First-time Google SSO users lacking a registered profile (`role === 'unregistered'`) are seamlessly directed to the Unified Registration screen.
-- **Bearer Token Authentication**: Transmits fresh Firebase ID tokens via standard `Authorization: Bearer <token>` headers to the backend (`/auth/session`), eliminating cookie dependencies and cross-origin synchronization issues.
-- **Form Validation & Error Feedback**: Inline visual alerts for invalid credentials, unregistered emails, or network errors.
+- **Authentication Options**:
+  - Google Single Sign-On for one-click access with an existing Google account.
+  - Email and password sign-in for standard credentials.
+- **Role-Based Workspace Access**:
+  - Direct routing for customers to rental searches, hosts to property management, and administrators to the approval portal upon signing in.
+  - Automatic onboarding prompt for first-time visitors who have not yet set up an account profile.
 
 ---
 
@@ -42,10 +39,63 @@ This document tracks UI wireframes and key features for each screen.
 
 ### Key Features
 
-- **SSO Profile Onboarding**: Automatically activates for newly authenticated Google SSO users to complete profile setup.
-- **Name Confirmation**: Pre-fills the user's name from the SSO identity provider with inline editing support.
-- **Role Selection Mechanism**:
-  - Interactive selection cards to choose an account role: **Customer** (explore, book, and review stays) vs. **Host** (list and manage rental properties).
-  - Admin role self-selection is strictly disallowed on the client and enforced by backend validation.
-- **Profile Persistence**: Submits registration details to backend `/auth/register` with verified Bearer token to establish the `app_user` database record and synchronize client role state.
-- **Automated Role-Based Routing**: Automatically forwards the user to their respective landing view upon registration completion (`/rentals` for Customer, `/host` for Host).
+- **Profile Onboarding**: Initial profile setup for new members to confirm their name and establish account preferences.
+- **Role Selection**: Interactive choice between registering as a Customer to search and book vacation rentals or as a Host to list and manage rental properties.
+
+---
+
+## Customer Vacation Rentals Page
+
+![Customer Rentals Page](wireframes/customer-rentals.png)
+
+### Key Features
+
+- **Rental Search and Filtering**:
+  - Trip calendar for check-in dates and stay duration from 1 to 14 nights.
+  - Preferred check-in arrival time selection.
+  - Guest party size selection up to 50 travelers.
+  - Destination search by address, city, state, or postal code with location auto-complete.
+  - Immediate availability filter to display only properties ready for reservation.
+- **Property Listings**:
+  - Photo gallery with thumbnail browsing for each rental.
+  - Property details including nightly price, calculated total stay cost, amenities, maximum guests, average star rating, review count, and popularity based on recent bookings.
+  - Host contact details, operating hours, and arrival windows for check-in and check-out.
+  - Direct booking reservation button.
+- **Interactive Map View**:
+  - Side-by-side interactive map displaying rental locations with clickable geographic pins.
+  - Two-way interaction between property cards and map pins where selecting a property highlights its map location and selecting a pin displays property details.
+
+---
+
+## Host New Listing Page
+
+![Host New Listing Page](wireframes/host-new-listing.png)
+
+### Key Features
+
+- **Property Details**: Listing title, comprehensive description, amenities highlights, nightly rate in US dollars, and maximum guest capacity.
+- **Photo Gallery Upload**: Multi-photo uploader supporting up to 10 photos with preview thumbnails and photo removal before submission.
+- **Location and Address Resolution**: Location lookup resolving street, city, state, postal code, and geographic map coordinates.
+- **Host Contact Information**: Primary host phone number and optional contact email address for guest communication.
+- **Operating Hours and Arrival Windows**: Optional daily host operating schedule alongside mandatory check-in and check-out arrival times.
+
+---
+
+## Admin Dashboard Page
+
+![Admin Dashboard](wireframes/admin-dashboard.png)
+
+### Key Features
+
+- **Analytics Timeframe and Regional Filtering**:
+  - Time window toggles to analyze performance across 30, 60, or 90-day intervals.
+  - Postal code filter to examine localized booking trends or view platform-wide aggregates.
+  - Host selector to isolate metrics for a single host or observe all host accounts together.
+- **Platform Performance Summaries**:
+  - Total property volume detailing approved active rentals alongside removed listings.
+  - Pending approval count indicating newly submitted rentals awaiting review.
+  - Occupied nights completed throughout the preceding time window.
+  - Reserved nights scheduled across the upcoming time window.
+- **Listing Metrics and Cancellation Audit Table**:
+  - Detailed listing breakdown displaying property name, host name, postal code, approval status, occupied nights, reserved nights, and stay cancellation history.
+  - Sortable column headers allowing administrators to order listings by name, host, postal code, occupied nights, upcoming reservations, or cancellation frequency.
