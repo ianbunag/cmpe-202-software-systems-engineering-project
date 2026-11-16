@@ -6,7 +6,8 @@ This document defines the database model needed for host listing management whil
 
 - `app_user` is the shared identity table. Firebase authenticates the user; `user_type = 'host'` authorizes host operations.
 - `listing.host_id` identifies the owning host through a foreign key to `app_user.user_id`.
-- The host API must verify that the authenticated user has the `host` role and that `listing.host_id` matches the authenticated user's ID before reading, updating, or deleting a listing.
+- Listing details and photos are readable by every authenticated host for non-deleted listings, including pending listings. The API derives `isOwner` from `listing.host_id` and the authenticated user's ID; the browser does not determine ownership from cached roles or submitted IDs.
+- Future update/delete operations must verify both the host role and ownership on the backend. Read access for other hosts does not grant mutation permissions.
 
 ## Host-owned data
 
@@ -44,7 +45,7 @@ The canonical SQL definitions live in the raw-SQL Knex migrations in `backend/mi
 
 ## New listing form and schema compatibility
 
-The host-only `/listings/new` page collects and validates the following data. Its **Submit** button is enabled only when frontend validation passes and no submission is in progress. It posts the listing and photo files to `POST /host/listings` using the authenticated `apiFetch` helper, and redirects to `/listings/:id` after a successful creation response. The detail route currently renders an empty page within the existing host layout and role guard. On failure the form retains its values and displays an error so the host can correct or retry it.
+The host-only `/listings/new` page collects and validates the following data. Its **Submit** button is enabled only when frontend validation passes and no submission is in progress. It posts the listing and photo files to `POST /host/listings` using the authenticated `apiFetch` helper, and redirects to `/listings/:id` after a successful creation response. The detail route displays the property using the shared customer-detail presentation with host-specific ownership and actions, described below. On failure the form retains its values and displays an error so the host can correct or retry it.
 
 | Form input | Database mapping and validation |
 | --- | --- |
@@ -78,3 +79,12 @@ The route authenticates before processing uploads, independently validates all l
 - `500`: creation failed; no database statement or private connection details are returned to the client.
 
 Backend tests exercise the real HTTP/multipart route with an in-memory transaction stub, including the frontend's actual serialization, uploads at the size/count limits, auth rejection, and failure rollback behavior. They do not apply migrations or write to a live MySQL database.
+
+## Host listing details
+
+- `GET /host/listings/:listingId` returns `{success: true, listing}` for any non-deleted listing to an authenticated host. Pending listings are included so a new listing can be viewed immediately after creation. The response shares the customer property shape and adds server-derived `isOwner` plus weekly/date-specific `availability` rows. BLOB data and owner account information are not included in this JSON response.
+- `GET /host/listings/:listingId/photos/:photoId` serves the corresponding non-deleted listing's JPEG/PNG/WebP BLOB. Both read endpoints require host authentication, validate unsigned bigint IDs, hide missing/deleted records with 404, and use private/no-store caching. Photo responses also use `nosniff`. Customer endpoint visibility/role rules remain unchanged.
+- `/listings/:id` shows a prominent "You own this listing" or "You are viewing someone else's listing" message. The gallery, property description, amenities, location/map, contact details, hours, and review placeholders reuse the customer detail presentation. Host booking-time display lists configured recurring/date-specific windows and blocked intervals, not guaranteed bookable slots for a stay.
+- Owners see blue **Edit Listing** and red **Delete Listing** buttons directly below the photos. Edit navigates to the host-guarded `/listings/:id/edit` route, which intentionally renders no content beyond the shared layout. Delete is an inert button: no API call, confirmation, or database write occurs.
+- Other hosts see a green **Login as Guest to Book** button below the photos. It awaits the existing logout operation, then replaces the route with `/login`; it does not change the account's role or create a booking.
+- No schema migration is required for these read-only details endpoints. Backend tests cover ownership, pending/deleted visibility, private photo access, invalid IDs, authentication, and safe errors; frontend tests cover fetch states, schedule formatting, and logout/navigation order.

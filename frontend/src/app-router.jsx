@@ -11,6 +11,7 @@ import PrivacyPage from './pages/privacy.jsx';
 import TermsPage from './pages/terms.jsx';
 import NewListingPage from './pages/listings/new.jsx';
 import ListingDetailsPage from './pages/listings/details.jsx';
+import EditListingPage from './pages/listings/edit.jsx';
 import RentalsPage from './pages/rentals/index.jsx';
 import RentalDetailsPage from './pages/rentals/details.jsx';
 import AdminDashboardPage from './pages/admin/index.jsx';
@@ -85,6 +86,14 @@ export default function AppRouter() {
                         element={
                             <GuardedPage allowedRoles={['host']}>
                                 <ListingDetailsPage/>
+                            </GuardedPage>
+                        }
+                    />
+                    <Route
+                        path="/listings/:id/edit"
+                        element={
+                            <GuardedPage allowedRoles={['host']}>
+                                <EditListingPage/>
                             </GuardedPage>
                         }
                     />

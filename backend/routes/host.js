@@ -2,8 +2,12 @@ import {Router} from 'express';
 import multer from 'multer';
 import knex from '../database.js';
 import requireAuth from '../middlewares/auth.js';
-import {createListing} from '../services/listings.js';
+import {createListing, findListing, findListingPhoto} from '../services/listings.js';
 import {PHOTO_LIMITS, validateListingInput} from '../utils/listing-input.js';
+import {sendNotFound} from '../utils/http-responses.js';
+
+const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const isId = (value) => /^[1-9]\d{0,19}$/.test(value) && BigInt(value) <= 18446744073709551615n;
 
 const uploadPhotos = multer({
     storage: multer.memoryStorage(),
@@ -16,12 +20,47 @@ const uploadPhotos = multer({
     },
 }).array('photos', PHOTO_LIMITS.count);
 
-export function createHostRouter({database = knex, authenticate = requireAuth(['host'])} = {}) {
+export function createHostRouter({
+    database = knex, authenticate = requireAuth(['host']), listings = {findListing, findListingPhoto},
+} = {}) {
     const router = Router();
     router.use(authenticate);
 
     router.get('/example', (req, res) => {
         res.json({success: true, message: 'Welcome to the Host API.', user: req.user});
+    });
+
+    router.get('/listings/:listingId', async (req, res, next) => {
+        const {listingId} = req.params;
+        if (!isId(listingId)) return sendNotFound(res, 'Listing not found.');
+        try {
+            const listing = await listings.findListing(database, listingId, req.user.userId);
+            if (!listing) return sendNotFound(res, 'Listing not found.');
+            res.set('Cache-Control', 'private, no-store');
+            return res.json({success: true, listing});
+        } catch {
+            const error = new Error('The listing could not be loaded. Please try again.');
+            error.status = 500;
+            return next(error);
+        }
+    });
+
+    router.get('/listings/:listingId/photos/:photoId', async (req, res, next) => {
+        const {listingId, photoId} = req.params;
+        if (!isId(listingId) || !isId(photoId)) return sendNotFound(res, 'Photo not found.');
+        try {
+            const photo = await listings.findListingPhoto(database, listingId, photoId);
+            if (!photo || !PHOTO_TYPES.has(photo.mime_type)) return sendNotFound(res, 'Photo not found.');
+            res.set({
+                'Content-Type': photo.mime_type, 'Cache-Control': 'private, no-store',
+                'X-Content-Type-Options': 'nosniff',
+            });
+            return res.send(photo.photo_data);
+        } catch {
+            const error = new Error('The photo could not be loaded.');
+            error.status = 500;
+            return next(error);
+        }
     });
 
     router.post('/listings', (req, res, next) => {
