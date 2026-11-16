@@ -67,6 +67,36 @@ This document tracks UI wireframes and key features for each screen.
 
 ---
 
+## Customer Rental Details Page
+
+![Customer Rental Details Page](wireframes/customer-rental-details.png)
+
+### Key Features
+
+- **Property Overview and Visual Highlights**:
+  - Title and complete street address display.
+  - Summary badges showing price tier ratings, average star score, total review counts, recent booking popularity, and maximum guest capacity.
+  - Interactive photo gallery featuring a primary showcase viewport with a thumbnail carousel to inspect all uploaded images.
+- **Stay Reservation Panel**:
+  - Transparent pricing breakdown displaying both the nightly price and the total cost computed for the chosen stay duration.
+  - Reservation summary outlining the arrival date, departure date, total nights, and number of guests carried over from search preferences.
+  - Contextual booking action that invites guests to pick travel dates, provides a booking reservation action when the home is available, or clearly displays unavailable indicators if dates conflict or party size exceeds capacity.
+- **Detailed Specifications and Amenities**:
+  - Comprehensive property description outlining accommodation highlights and house guidelines.
+  - Dedicated amenities list detailing included facilities such as internet, kitchen amenities, and parking.
+- **Dedicated Interactive Location Map**:
+  - Embedded Google Map view focused directly on the property address with an accurate geographic pin.
+- **Host Information and Operating Hours**:
+  - Host contact details including primary telephone and direct email address.
+  - Daily schedule displaying standard check-in hour, departure check-out hour, and host availability hours.
+  - Arrival day booking slots detailing permissible check-in arrival windows on the reservation date.
+- **Guest Ratings and Reviews**:
+  - Aggregate rating overview summarizing the community review score and total feedback volume.
+- **Search Continuity Navigation**:
+  - Quick return action allowing travelers to return directly to their active search results with all dates, party sizes, and location filters preserved.
+
+---
+
 ## Host New Listing Page
 
 ![Host New Listing Page](wireframes/host-new-listing.png)
