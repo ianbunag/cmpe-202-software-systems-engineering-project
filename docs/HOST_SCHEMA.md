@@ -6,7 +6,8 @@ This document defines the database model needed for host listing management whil
 
 - `app_user` is the shared identity table. Firebase authenticates the user; `user_type = 'host'` authorizes host operations.
 - `listing.host_id` identifies the owning host through a foreign key to `app_user.user_id`.
-- The host API must verify that the authenticated user has the `host` role and that `listing.host_id` matches the authenticated user's ID before reading, updating, or deleting a listing.
+- Listing details and photos are readable by every authenticated host for non-deleted listings, including pending listings. The API derives `isOwner` from `listing.host_id` and the authenticated user's ID; the browser does not determine ownership from cached roles or submitted IDs.
+- Edit loading, updates, and deletion verify both the host role and ownership on the backend. Read access for other hosts does not grant mutation permissions.
 
 ## Host-owned data
 
@@ -44,7 +45,7 @@ The canonical SQL definitions live in the raw-SQL Knex migrations in `backend/mi
 
 ## New listing form and schema compatibility
 
-The host-only `/listings/new` page collects and validates the following data. Its **Submit** button is enabled only when frontend validation passes and no submission is in progress. It posts the listing and photo files to `POST /host/listings` using the authenticated `apiFetch` helper, and redirects to `/listings/:id` after a successful creation response. The detail route currently renders an empty page within the existing host layout and role guard. On failure the form retains its values and displays an error so the host can correct or retry it.
+The host-only `/listings/new` page collects and validates the following data. Its **Submit** button is enabled only when frontend validation passes and no submission is in progress. It posts the listing and photo files to `POST /host/listings` using the authenticated `apiFetch` helper, and redirects to `/listings/:id` after a successful creation response. The detail route displays the property using the shared customer-detail presentation with host-specific ownership and actions, described below. On failure the form retains its values and displays an error so the host can correct or retry it.
 
 | Form input | Database mapping and validation |
 | --- | --- |
@@ -78,3 +79,35 @@ The route authenticates before processing uploads, independently validates all l
 - `500`: creation failed; no database statement or private connection details are returned to the client.
 
 Backend tests exercise the real HTTP/multipart route with an in-memory transaction stub, including the frontend's actual serialization, uploads at the size/count limits, auth rejection, and failure rollback behavior. They do not apply migrations or write to a live MySQL database.
+
+## Host listing details
+
+- `GET /host/listings/:listingId` returns `{success: true, listing}` for any non-deleted listing to an authenticated host. Pending listings are included so a new listing can be viewed immediately after creation. The response shares the customer property shape and adds server-derived `isOwner` plus weekly/date-specific `availability` rows. BLOB data and owner account information are not included in this JSON response.
+- `GET /host/listings/:listingId/photos/:photoId` serves the corresponding non-deleted listing's JPEG/PNG/WebP BLOB. Both read endpoints require host authentication, validate unsigned bigint IDs, hide missing/deleted records with 404, and use private/no-store caching. Photo responses also use `nosniff`. Customer endpoint visibility/role rules remain unchanged.
+- `/listings/:id` shows a prominent "You own this listing" or "You are viewing someone else's listing" message. The gallery, property description, amenities, location/map, contact details, hours, and review placeholders reuse the customer detail presentation. Host booking-time display lists configured recurring/date-specific windows and blocked intervals, not guaranteed bookable slots for a stay.
+- Owners see blue **Edit Listing** and red **Delete Listing** buttons directly below the photos. Edit navigates to the owner-only `/listings/:id/edit` form described below. Delete opens a blocking confirmation dialog and uses the owner-checked deletion endpoint described below.
+- Other hosts see a green **Login as Guest to Book** button below the photos. It awaits the existing logout operation, then replaces the route with `/login`; it does not change the account's role or create a booking.
+- No schema migration is required for these read-only details endpoints. Backend tests cover ownership, pending/deleted visibility, private photo access, invalid IDs, authentication, and safe errors; frontend tests cover fetch states, schedule formatting, and logout/navigation order.
+
+## Owner-only editing and forbidden access
+
+- `/listings/:id/edit` uses the same `ListingForm` as create, with all current form fields prefilled, including Google Place ID/coordinates, exact cost cents, nullable fields, local times, and existing photo files. Existing photo metadata comes from `GET /host/listings/:id/edit`, which returns 403 for another host and 404 for missing/deleted listings. The owner check runs before photo metadata is returned.
+- The browser downloads the existing photos through authenticated host photo endpoints and populates the existing cumulative preview/removal control. A failed photo download blocks form loading instead of silently dropping images during save. Time values with nonzero seconds are retained; edit time inputs support second precision.
+- **Edit Listing** sends `PUT /host/listings/:id` as multipart, using the same listing JSON/file contract, validation, and upload limits as create. Ownership is checked before buffering uploads, and checked again using a row lock inside the update transaction. Only validated, whitelisted listing columns are updated; the selected photo collection replaces existing photos atomically. A failed photo insert rolls back both field changes and photo deletion. `updated_at` is refreshed even for photo-only edits.
+- Updates preserve owner, approval/deletion state, availability rows, and bookings. Saving an empty photo selection explicitly removes the photos, not the listing. The response is `{success: true, listingId}` and the browser returns to `/listings/:id`.
+- **Create as New Listing** uses the existing `POST /host/listings` API with the current validated form entries/photos. It leaves the source unchanged, creates a new ID owned by the authenticated host with pending approval, and redirects to its details page. It does not copy bookings or availability schedules, which are not fields in this form.
+- **Cancel Edit** navigates to the source listing details without sending a mutation. Both save buttons are disabled until validation passes and while a save is pending. Failed saves retain form entries and show errors.
+- The only forbidden-page URL is `/listings/error` (not `/listing/error`). It is public so redirects cannot loop, displays a large 403 code and "Forbidden access to host specific page" heading, and has a **Return to Homepage** link to `/`. It shares `components/status-page.jsx` with the 404 page for matching centered layout, typography, responsive spacing, and button styling. Its outlined **Go Back** button navigates to the previous browser-history entry.
+- Client route guards redirect non-host roles, including signed-out users, from host dashboard/list/listing detail/create/edit pages to `/listings/error`. Server 401/403 responses while loading or saving host forms also lead there. Other hosts may still read listing details but get a real API 403 if they attempt owner-only edit loading or updates.
+- This is a declarative SPA: the forbidden view is rendered through client navigation; it does not change the HTTP status of the originally served static HTML document. Backend role/ownership checks enforce actual HTTP error statuses independently (403 for disallowed roles/owners, normally 401 for missing/invalid authentication). Deletion explicitly returns 403 for every failure, including missing/invalid authentication.
+- No migrations are needed or run. Tests exercise owner prefill, direct unauthorized updates, protected-field whitelisting, multipart serialization, photo rollback/retention, copy isolation, exact cost/time conversion, and failed photo-loading behavior with in-memory data rather than a live database.
+
+## Confirmed listing deletion
+
+- The owner's **Delete Listing** action opens a centered MUI Dialog with the exact warning "Deletion of Listing cannot be Recovered, Are you sure?", a red **Yes, Delete** button, and a grey **Cancel** button. The modal backdrop blocks navigation/page clicks, traps keyboard focus, and hides the background from assistive technology. Cancel, clicking outside, or Escape closes it without a request. Cancel receives initial focus.
+- Only **Yes, Delete** starts a request. During the request both dialog buttons are disabled, dismissal is blocked, and an immediate ref guard prevents duplicate submissions. The modal remains blocking until navigation.
+- `DELETE /host/listings/:listingId` requires a registered host and derives ownership from the verified session, never request body fields. The service executes one atomic update constrained by listing ID, current host ID, and `deleted_on IS NULL`, setting `deleted_on` and `updated_at` to database time.
+- This follows the existing soft-delete model: listings become inaccessible to active host/customer reads, including photos/edit loading, but historical bookings, photo BLOBs, and availability rows are preserved. There is no user-facing restore flow. No physical listing or history deletion is performed.
+- Exactly one affected row returns **204 No Content**, with no JSON body. Invalid IDs, non-owners, missing/already-deleted rows, invalid/missing sessions, and database failures return **403**, without private database error details. Other host endpoint authentication behavior is unchanged.
+- The frontend awaits the DELETE response: only status 204 redirects to `/listings`; any failure/unexpected status/network error redirects to `/listings/error`. A 204 body is not parsed, and requests are not automatically retried.
+- Tests cover the atomic owner condition, preserved history and hidden deleted rows, repeat/concurrent requests, forged ownership, invalid roles/IDs/sessions, storage failures, and frontend request/navigation behavior. Browser checks use fictional data to verify focus trapping, colors, cancel/backdrop behavior (including a click over the background Logout control), pending lock, and both redirects. No live listings are deleted during verification and no migration is required.

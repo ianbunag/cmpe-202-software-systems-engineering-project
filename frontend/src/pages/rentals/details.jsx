@@ -54,7 +54,7 @@ export default function RentalDetailsPage() {
     );
 }
 
-function RentalDetails({rental, stay}) {
+export function RentalDetails({rental, stay, photoActions = null, sidebar = null, bookingTimes = null}) {
     const {address, contact, operatingHours} = rental;
     const hasCoordinates = Boolean(getValidCoordinates(rental));
 
@@ -76,9 +76,10 @@ function RentalDetails({rental, stay}) {
             <Grid container spacing={4}>
                 <Grid size={{xs: 12, md: 7}}>
                     <RentalPhotos name={rental.name} photos={rental.photos}/>
+                    {photoActions && <Box sx={{mt: 2}}>{photoActions}</Box>}
                 </Grid>
                 <Grid size={{xs: 12, md: 5}}>
-                    <BookingPanel rental={rental} stay={stay}/>
+                    {sidebar || <BookingPanel rental={rental} stay={stay}/>}
                 </Grid>
             </Grid>
 
@@ -101,7 +102,7 @@ function RentalDetails({rental, stay}) {
                 Check-in {formatTime(rental.checkInTime)} · Check-out {formatTime(rental.checkOutTime)}
                 {operatingHours && ` · Host available ${formatTime(operatingHours.start)} – ${formatTime(operatingHours.end)}`}
             </Section>
-            <Section title="Available booking times">{bookingTimesText(rental, stay)}</Section>
+            <Section title="Available booking times">{bookingTimes ?? bookingTimesText(rental, stay)}</Section>
             <Section title="Reviews and ratings">{ratingLabel(rental)}</Section>
         </Stack>
     );

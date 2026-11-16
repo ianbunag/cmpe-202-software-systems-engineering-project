@@ -6,7 +6,7 @@ const MAX_CANDIDATES = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const COST_RATING_BANDS = [10000, 20000, 35000];
 
-const LISTING_COLUMNS = [
+export const LISTING_COLUMNS = [
     'listing_id', 'name', 'description', 'amenities',
     'street_address', 'city', 'state', 'zip_code', 'latitude', 'longitude',
     'phone_number', 'email', 'check_in_time', 'check_out_time',
@@ -187,7 +187,7 @@ function findPhotoIds(database, listingIds) {
         .orderBy([{column: 'listing_id'}, {column: 'display_order'}, {column: 'photo_id'}]);
 }
 
-function toRental(listing, search, {availableTimes, scheduleOpen, hasBookingConflict, timesBooked, photoIds}) {
+export function toRental(listing, search, {availableTimes, scheduleOpen, hasBookingConflict, timesBooked, photoIds}) {
     const id = String(listing.listing_id);
     const costCents = Number(listing.cost_cents);
     const hasOperatingHours = listing.operating_hours_start && listing.operating_hours_end;

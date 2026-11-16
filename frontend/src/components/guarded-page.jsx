@@ -6,6 +6,11 @@ export default function GuardedPage({allowedRoles = [], children}) {
     const {isAuthenticated, role} = useAuth();
     const location = useLocation();
 
+    // Host-only pages use the explicit forbidden flow even for signed-out users.
+    if (allowedRoles.length === 1 && allowedRoles[0] === 'host' && (!isAuthenticated || role !== 'host')) {
+        return <Navigate to="/listings/error" replace/>;
+    }
+
     if (!isAuthenticated) {
         const redirectPath = encodeURIComponent(`${location.pathname}${location.search}`);
         return <Navigate to={`/login?redirect=${redirectPath}`} replace />;
