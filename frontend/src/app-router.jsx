@@ -10,6 +10,7 @@ import NotFoundPage from './components/not-found-page.jsx';
 import PrivacyPage from './pages/privacy.jsx';
 import TermsPage from './pages/terms.jsx';
 import NewListingPage from './pages/listings/new.jsx';
+import ListingDetailsPage from './pages/listings/details.jsx';
 import RentalsPage from './pages/rentals/index.jsx';
 import RentalDetailsPage from './pages/rentals/details.jsx';
 import AdminDashboardPage from './pages/admin/index.jsx';
@@ -83,10 +84,7 @@ export default function AppRouter() {
                         path="/listings/:id"
                         element={
                             <GuardedPage allowedRoles={['host']}>
-                                <PlaceholderPage
-                                    heading="Edit Listing"
-                                    message="Update property specifications and availability."
-                                />
+                                <ListingDetailsPage/>
                             </GuardedPage>
                         }
                     />

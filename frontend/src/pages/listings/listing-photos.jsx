@@ -16,13 +16,13 @@ export default function ListingPhotos({files, error, onChange, onBlur}) {
                 type="file"
                 fullWidth
                 error={Boolean(error)}
-                helperText={error || 'Up to 10 JPEG, PNG, or WebP photos, 5 MB each. Selecting files replaces the current selection.'}
+                helperText={error || 'Up to 10 JPEG, PNG, or WebP photos, 5 MB each. New selections are added to the photos below.'}
                 slotProps={{
                     inputLabel: {shrink: true},
                     htmlInput: {accept: PHOTO_LIMITS.types.join(','), multiple: true},
                 }}
                 onChange={(event) => {
-                    onChange(Array.from(event.target.files));
+                    onChange([...files, ...Array.from(event.target.files)]);
                     event.target.value = '';
                 }}
                 onBlur={onBlur}
