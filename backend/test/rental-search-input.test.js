@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {MAX_STAY_NIGHTS, validateRentalSearch} from '../utils/rental-search-input.js';
+import {MAX_STAY_NIGHTS, validateRentalSearch, validateRentalStay} from '../utils/rental-search-input.js';
 
 const TODAY = new Date('2026-11-01T12:00:00Z');
 
@@ -15,6 +15,22 @@ test('accepts a minimal search and derives the check-out date', () => {
         checkInDate: '2026-11-10', checkOutDate: '2026-11-13', checkInTime: null, nights: 3, guests: 2,
         availableOnly: true, city: null, state: null, zipCode: null,
     });
+});
+
+test('treats a details request without parameters as having no stay', () => {
+    assert.deepEqual(validateRentalStay({}, TODAY), {stay: null, errors: {}});
+});
+
+test('applies search rules to a details stay and rejects location filters', () => {
+    const stay = {checkInDate: '2026-11-10', nights: '3', guests: '2'};
+    const valid = validateRentalStay(stay, TODAY);
+    assert.deepEqual(valid.errors, {});
+    assert.equal(valid.stay.checkOutDate, '2026-11-13');
+
+    assert.ok(validateRentalStay({...stay, nights: '15'}, TODAY).errors.nights);
+    assert.ok(validateRentalStay({checkInDate: '2026-11-10'}, TODAY).errors.guests);
+    assert.ok(validateRentalStay({...stay, zipCode: '95113'}, TODAY).errors.zipCode);
+    assert.ok(validateRentalStay({...stay, availableOnly: 'true'}, TODAY).errors.availableOnly);
 });
 
 test('accepts every optional filter', () => {

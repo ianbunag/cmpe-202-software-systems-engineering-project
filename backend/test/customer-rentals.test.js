@@ -24,6 +24,10 @@ async function fixture(t, rentals = {}) {
                 calls.push(search);
                 return [{id: '1', name: 'Loft'}];
             },
+            findRental: async (database, listingId, stay) => {
+                calls.push({listingId, stay});
+                return listingId === '4' ? {id: '4', name: 'Loft'} : null;
+            },
             findRentalPhoto: async () => null,
             ...rentals,
         },
@@ -67,6 +71,70 @@ test('hides database failures from the client', async (t) => {
     const {request} = await fixture(t, {searchRentals: async () => {throw new Error('SELECT secret FROM listing');}});
     t.mock.method(console, 'error', () => {});
     const response = await request('/rentals?checkInDate=2026-11-10&nights=2&guests=1');
+    assert.equal(response.status, 500);
+    assert.doesNotMatch(await response.text(), /secret/);
+});
+
+test('returns rental details for the requested stay', async (t) => {
+    const {request, calls} = await fixture(t);
+    const response = await request('/rentals/4?checkInDate=2026-11-10&nights=3&guests=2');
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.deepEqual(body.rental, {id: '4', name: 'Loft'});
+    assert.equal(body.stay.checkOutDate, '2026-11-13');
+    assert.equal(calls[0].stay.guests, 2);
+});
+
+test('returns rental details without a stay', async (t) => {
+    const {request, calls} = await fixture(t);
+    const response = await request('/rentals/4');
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).stay, null);
+    assert.equal(calls[0].stay, null);
+});
+
+test('returns 404 for unknown or hidden rentals', async (t) => {
+    const {request} = await fixture(t);
+    const response = await request('/rentals/5');
+    assert.equal(response.status, 404);
+    assert.equal((await response.json()).success, false);
+});
+
+test('returns 404 for malformed rental ids before querying', async (t) => {
+    const {request, calls} = await fixture(t);
+    for (const id of ['abc', '0', '-1', '1.5', '1%20OR%201', '123456789012345678901']) {
+        assert.equal((await request(`/rentals/${id}`)).status, 404, id);
+    }
+    assert.equal(calls.length, 0);
+});
+
+test('rejects an invalid stay before querying', async (t) => {
+    const {request, calls} = await fixture(t);
+    const cases = [
+        ['checkInDate=2026-11-10&nights=15&guests=1', 'nights'],
+        ['checkInDate=2026-02-30&nights=1&guests=1', 'checkInDate'],
+        ['checkInDate=2026-11-10&guests=1', 'nights'],
+        ['checkInDate=2026-11-10&nights=1&guests=1&guests=2', 'guests'],
+        ['checkInDate=2026-11-10&nights=1&guests=1&city=San%20Jose', 'city'],
+    ];
+    for (const [query, field] of cases) {
+        const response = await request(`/rentals/4?${query}`);
+        assert.equal(response.status, 400, query);
+        assert.ok((await response.json()).errors[field], query);
+    }
+    assert.equal(calls.length, 0);
+});
+
+test('rental details require customer authentication', async (t) => {
+    const {request, calls} = await fixture(t);
+    assert.equal((await request('/rentals/4', 'someone-else')).status, 403);
+    assert.equal(calls.length, 0);
+});
+
+test('hides database failures when loading rental details', async (t) => {
+    const {request} = await fixture(t, {findRental: async () => {throw new Error('SELECT secret FROM listing');}});
+    t.mock.method(console, 'error', () => {});
+    const response = await request('/rentals/4');
     assert.equal(response.status, 500);
     assert.doesNotMatch(await response.text(), /secret/);
 });

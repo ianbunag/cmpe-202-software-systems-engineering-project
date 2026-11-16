@@ -5,6 +5,7 @@ export const MAX_DAYS_AHEAD = 365;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TEXT_LIMITS = {city: 100, state: 100};
 const ALLOWED_PARAMS = new Set(['checkInDate', 'checkInTime', 'nights', 'guests', 'availableOnly', 'city', 'state', 'zipCode']);
+const STAY_PARAMS = new Set(['checkInDate', 'checkInTime', 'nights', 'guests']);
 
 export function validateRentalSearch(query = {}, today = new Date()) {
     const errors = {};
@@ -61,6 +62,18 @@ export function validateRentalSearch(query = {}, today = new Date()) {
     }
 
     return {search, errors};
+}
+
+// A details page can be opened without a trip, so the stay is optional as a whole.
+export function validateRentalStay(query = {}, today = new Date()) {
+    const names = Object.keys(query);
+    if (!names.length) return {stay: null, errors: {}};
+
+    const unsupported = names
+        .filter((name) => !STAY_PARAMS.has(name))
+        .map((name) => [name, 'This parameter is not supported.']);
+    const {search, errors} = validateRentalSearch(query, today);
+    return {stay: search, errors: {...errors, ...Object.fromEntries(unsupported)}};
 }
 
 export function formatDate(milliseconds) {

@@ -1,9 +1,9 @@
 import {Router} from 'express';
 import knex from '../database.js';
 import requireAuth from '../middlewares/auth.js';
-import {findRentalPhoto, searchRentals} from '../services/rentals.js';
+import {findRental, findRentalPhoto, searchRentals} from '../services/rentals.js';
 import {sendNotFound} from '../utils/http-responses.js';
-import {validateRentalSearch} from '../utils/rental-search-input.js';
+import {validateRentalSearch, validateRentalStay} from '../utils/rental-search-input.js';
 
 const ID_PATTERN = /^[1-9]\d{0,19}$/;
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -11,7 +11,7 @@ const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 export function createCustomerRouter({
     database = knex,
     authenticate = requireAuth(['customer']),
-    rentals = {searchRentals, findRentalPhoto},
+    rentals = {searchRentals, findRental, findRentalPhoto},
     today = () => new Date(),
 } = {}) {
     const router = Router();
@@ -29,6 +29,23 @@ export function createCustomerRouter({
             // Do not expose database statements to the client.
             console.error('Rental search failed:', error.code || error.name);
             return next(publicError('Rentals could not be searched. Please try again.'));
+        }
+    });
+
+    router.get('/rentals/:listingId', async (req, res, next) => {
+        const {listingId} = req.params;
+        if (!ID_PATTERN.test(listingId)) return sendNotFound(res, 'Rental not found.');
+        const {stay, errors} = validateRentalStay(req.query, today());
+        if (Object.keys(errors).length) {
+            return res.status(400).json({success: false, message: 'Please correct the search details.', errors});
+        }
+        try {
+            const rental = await rentals.findRental(database, listingId, stay);
+            if (!rental) return sendNotFound(res, 'Rental not found.');
+            return res.json({success: true, stay, rental});
+        } catch (error) {
+            console.error('Rental lookup failed:', error.code || error.name);
+            return next(publicError('The rental could not be loaded. Please try again.'));
         }
     });
 

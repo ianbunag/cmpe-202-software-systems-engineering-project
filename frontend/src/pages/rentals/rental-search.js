@@ -3,6 +3,7 @@ export const MAX_GUESTS = 50;
 export const SEARCH_FIELDS = ['checkInDate', 'checkInTime', 'nights', 'guests', 'availableOnly', 'address', 'city', 'state', 'zipCode', 'latitude', 'longitude'];
 export const BACKEND_SEARCH_FIELDS = ['checkInDate', 'checkInTime', 'nights', 'guests', 'availableOnly', 'city', 'state', 'zipCode'];
 export const TEXT_LIMITS = {address: 200, city: 100, state: 100, zipCode: 10};
+const STAY_FIELDS = ['checkInDate', 'checkInTime', 'nights', 'guests'];
 
 export function createSearchValues(params = new URLSearchParams()) {
     return {
@@ -22,6 +23,21 @@ export function createSearchValues(params = new URLSearchParams()) {
 
 export function hasSearch(params) {
     return params.has('checkInDate');
+}
+
+export function isListingId(id) {
+    return /^[1-9]\d{0,19}$/.test(id);
+}
+
+// The details API rejects location filters, so only the stay travels with the request.
+export function toStayQuery(params) {
+    if (!hasSearch(params)) return '';
+    return new URLSearchParams(STAY_FIELDS.filter((field) => params.has(field)).map((field) => [field, params.get(field)])).toString();
+}
+
+export function rentalRequestPath(id, stayQuery) {
+    const path = `/customer/rentals/${encodeURIComponent(id)}`;
+    return stayQuery ? `${path}?${stayQuery}` : path;
 }
 
 // Mirrors the server rules so customers see problems before a request is sent.
@@ -81,6 +97,10 @@ export function formatTime(time) {
 export function formatWindow({start, end}) {
     if (start.startsWith('00:00') && end >= '23:59') return 'All day';
     return end >= '23:59' ? `${formatTime(start)} – end of day` : `${formatTime(start)} – ${formatTime(end)}`;
+}
+
+export function formatStayDate(date) {
+    return new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeZone: 'UTC'}).format(new Date(`${date}T00:00:00Z`));
 }
 
 export function localDate(date = new Date()) {

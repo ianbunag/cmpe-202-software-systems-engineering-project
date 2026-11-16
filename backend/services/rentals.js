@@ -14,10 +14,7 @@ const LISTING_COLUMNS = [
 ];
 
 export async function searchRentals(database, search) {
-    const listings = await database('listing')
-        .select(LISTING_COLUMNS)
-        .whereNotNull('approved_on')
-        .whereNull('deleted_on')
+    const listings = await visibleListings(database)
         .where('max_guests', '>=', search.guests)
         .modify((query) => {
             if (search.city) query.where('city', search.city);
@@ -35,31 +32,10 @@ export async function searchRentals(database, search) {
     const listingIds = listings.map(({listing_id}) => listing_id);
     const stayDates = datesOfStay(search.checkInDate, search.nights);
     const [availability, conflicts, bookingCounts, photos] = await Promise.all([
-        database('listing_availability')
-            .select(
-                'listing_id', 'schedule_type', 'day_of_week', 'start_time', 'end_time', 'is_available',
-                database.raw("DATE_FORMAT(availability_date, '%Y-%m-%d') AS availability_date"),
-            )
-            .whereIn('listing_id', listingIds)
-            .where((schedule) => schedule
-                .where('schedule_type', 'weekly')
-                .orWhereBetween('availability_date', [stayDates[0], stayDates.at(-1)])),
-        database('booking')
-            .distinct('listing_id')
-            .whereIn('listing_id', listingIds)
-            .whereNull('canceled_on')
-            .where('check_in_date', '<', search.checkOutDate)
-            .where('check_out_date', '>', search.checkInDate),
-        database('booking')
-            .select('listing_id')
-            .count({count: '*'})
-            .whereIn('listing_id', listingIds)
-            .whereNull('canceled_on')
-            .groupBy('listing_id'),
-        database('listing_photo')
-            .select('photo_id', 'listing_id')
-            .whereIn('listing_id', listingIds)
-            .orderBy([{column: 'listing_id'}, {column: 'display_order'}, {column: 'photo_id'}]),
+        findSchedules(database, listingIds, stayDates),
+        findBookingConflicts(database, listingIds, search),
+        countBookings(database, listingIds),
+        findPhotoIds(database, listingIds),
     ]);
 
     const conflicted = new Set(conflicts.map(({listing_id}) => String(listing_id)));
@@ -76,6 +52,25 @@ export async function searchRentals(database, search) {
     });
 
     return rentals.filter((rental) => !search.availableOnly || rental.isAvailable).slice(0, MAX_RESULTS);
+}
+
+export async function findRental(database, listingId, stay) {
+    const listing = await visibleListings(database).where('listing_id', listingId).first();
+    if (!listing) return null;
+
+    const listingIds = [listing.listing_id];
+    const [schedule, conflicts, bookingCounts, photos] = await Promise.all([
+        stay ? findSchedules(database, listingIds, datesOfStay(stay.checkInDate, stay.nights)) : [],
+        stay ? findBookingConflicts(database, listingIds, stay) : [],
+        countBookings(database, listingIds),
+        findPhotoIds(database, listingIds),
+    ]);
+
+    return toRental(listing, stay, {
+        ...resolveRentalStay(listing, schedule, stay, conflicts.length > 0),
+        timesBooked: Number(bookingCounts[0]?.count ?? 0),
+        photoIds: photos.map(({photo_id}) => String(photo_id)),
+    });
 }
 
 export async function findRentalPhoto(database, listingId, photoId) {
@@ -98,6 +93,20 @@ export function resolveStayAvailability(listing, schedule, stayDates, checkInTim
     );
 
     return {availableTimes: checkInWindows, scheduleOpen: everyNightOpen && timeAllowed};
+}
+
+// Search filters capacity in SQL, but a directly opened listing has to check it here.
+export function resolveRentalStay(listing, schedule, stay, hasBookingConflict) {
+    if (!stay) return {availableTimes: [], scheduleOpen: false, hasBookingConflict: false};
+
+    const {availableTimes, scheduleOpen} = resolveStayAvailability(
+        listing, schedule, datesOfStay(stay.checkInDate, stay.nights), stay.checkInTime,
+    );
+    return {
+        availableTimes: hasBookingConflict ? [] : availableTimes,
+        scheduleOpen: scheduleOpen && stay.guests <= Number(listing.max_guests),
+        hasBookingConflict,
+    };
 }
 
 // Date overrides replace the weekly schedule for that date; blocked rows are removed from open windows.
@@ -134,6 +143,50 @@ export function datesOfStay(checkInDate, nights) {
     return Array.from({length: nights}, (_, night) => formatDate(start + night * DAY_MS));
 }
 
+function visibleListings(database) {
+    return database('listing')
+        .select(LISTING_COLUMNS)
+        .whereNotNull('approved_on')
+        .whereNull('deleted_on');
+}
+
+function findSchedules(database, listingIds, stayDates) {
+    return database('listing_availability')
+        .select(
+            'listing_id', 'schedule_type', 'day_of_week', 'start_time', 'end_time', 'is_available',
+            database.raw("DATE_FORMAT(availability_date, '%Y-%m-%d') AS availability_date"),
+        )
+        .whereIn('listing_id', listingIds)
+        .where((schedule) => schedule
+            .where('schedule_type', 'weekly')
+            .orWhereBetween('availability_date', [stayDates[0], stayDates.at(-1)]));
+}
+
+function findBookingConflicts(database, listingIds, {checkInDate, checkOutDate}) {
+    return database('booking')
+        .distinct('listing_id')
+        .whereIn('listing_id', listingIds)
+        .whereNull('canceled_on')
+        .where('check_in_date', '<', checkOutDate)
+        .where('check_out_date', '>', checkInDate);
+}
+
+function countBookings(database, listingIds) {
+    return database('booking')
+        .select('listing_id')
+        .count({count: '*'})
+        .whereIn('listing_id', listingIds)
+        .whereNull('canceled_on')
+        .groupBy('listing_id');
+}
+
+function findPhotoIds(database, listingIds) {
+    return database('listing_photo')
+        .select('photo_id', 'listing_id')
+        .whereIn('listing_id', listingIds)
+        .orderBy([{column: 'listing_id'}, {column: 'display_order'}, {column: 'photo_id'}]);
+}
+
 function toRental(listing, search, {availableTimes, scheduleOpen, hasBookingConflict, timesBooked, photoIds}) {
     const id = String(listing.listing_id);
     const costCents = Number(listing.cost_cents);
@@ -158,7 +211,7 @@ function toRental(listing, search, {availableTimes, scheduleOpen, hasBookingConf
         checkOutTime: listing.check_out_time,
         maxGuests: Number(listing.max_guests),
         costCents,
-        totalCostCents: costCents * search.nights,
+        totalCostCents: search ? costCents * search.nights : null,
         costRating: costRating(costCents),
         photos: photoIds.map((photoId) => ({id: photoId, url: `/customer/rentals/${id}/photos/${photoId}`})),
         availableTimes,
