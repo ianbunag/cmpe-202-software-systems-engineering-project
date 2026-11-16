@@ -14,6 +14,7 @@ import NotFoundPage from '../../components/not-found-page.jsx';
 import useTitle from '../../hooks/use-title.js';
 import {apiFetch} from '../../services/api.js';
 import RentalPhotos from './rental-photos.jsx';
+import RentalsMap, {getValidCoordinates} from './rentals-map.jsx';
 import {
     formatCents, formatStayDate, formatTime, formatWindow, hasSearch, isListingId, rentalRequestPath, toStayQuery,
 } from './rental-search.js';
@@ -55,6 +56,7 @@ export default function RentalDetailsPage() {
 
 function RentalDetails({rental, stay}) {
     const {address, contact, operatingHours} = rental;
+    const hasCoordinates = Boolean(getValidCoordinates(rental));
 
     return (
         <Stack spacing={4}>
@@ -82,6 +84,16 @@ function RentalDetails({rental, stay}) {
 
             <Section title="About this home">{rental.description}</Section>
             <Section title="Amenities">{rental.amenities || 'None listed'}</Section>
+            <Section title="Location">
+                <Typography color="text.secondary">
+                    {address.streetAddress}, {address.city}, {address.state} {address.zipCode}
+                </Typography>
+                {hasCoordinates && (
+                    <Box sx={{mt: 2, height: {xs: 320, md: 400}, width: '100%'}}>
+                        <RentalsMap rentals={[rental]} />
+                    </Box>
+                )}
+            </Section>
             <Section title="Contact">
                 {contact.phoneNumber}{contact.email && ` · ${contact.email}`}
             </Section>
@@ -139,7 +151,11 @@ function Section({title, children}) {
     return (
         <Box component="section">
             <Typography variant="h6" component="h2" sx={{fontWeight: 700, mb: 0.5}}>{title}</Typography>
-            <Typography sx={{whiteSpace: 'pre-line'}}>{children}</Typography>
+            {typeof children === 'string' ? (
+                <Typography sx={{whiteSpace: 'pre-line'}}>{children}</Typography>
+            ) : (
+                <Box>{children}</Box>
+            )}
         </Box>
     );
 }
