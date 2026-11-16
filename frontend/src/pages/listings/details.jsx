@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {Link, useNavigate, useParams} from 'react-router';
+import {Link, Navigate, useNavigate, useParams} from 'react-router';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
@@ -32,6 +32,7 @@ export default function ListingDetailsPage() {
     }, [id, path]);
 
     if (notFound) return <NotFoundPage/>;
+    if (shown.forbidden) return <Navigate to="/listings/error" replace/>;
     return (
         <Container maxWidth="lg" aria-busy={loading} sx={{py: {xs: 6, md: 8}}}>
             <Button component={Link} to="/listings" sx={{textTransform: 'none', fontWeight: 700, ml: -1, mb: 3}}>Back to listings</Button>

@@ -10,6 +10,7 @@ export async function fetchListingDetails(id, request) {
     if (!path) return {notFound: true};
     try {
         const response = await request(path);
+        if ([401, 403].includes(response.status)) return {forbidden: true};
         if (response.status === 404) return {notFound: true};
         const body = await response.json().catch(() => null);
         if (!response.ok || !body?.success || !body.listing) {

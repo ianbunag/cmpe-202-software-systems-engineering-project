@@ -91,7 +91,7 @@ test('requires both operating hours and rejects reversed or equal windows', () =
 });
 
 test('rejects invalid times and accepts midnight', () => {
-    for (const check_in_time of ['24:00', '12:60', '9:00', '12:30:15']) {
+    for (const check_in_time of ['24:00', '12:60', '9:00', '12:30:60']) {
         assert.ok(validateListing(validValues({check_in_time})).check_in_time);
     }
     assert.equal(validateListing(validValues({check_in_time: '00:00'})).check_in_time, undefined);

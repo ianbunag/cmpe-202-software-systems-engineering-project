@@ -78,15 +78,16 @@ export function validateListing(values) {
 
     const timeFields = ['check_in_time', 'check_out_time', 'operating_hours_start', 'operating_hours_end'];
     for (const field of timeFields) {
-        if (values[field] && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(values[field])) {
-            errors[field] = 'Enter a valid hour and minute.';
+        if (values[field] && !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(values[field])) {
+            errors[field] = 'Enter a valid local time.';
         }
     }
     const start = values.operating_hours_start;
     const end = values.operating_hours_end;
     if (start && !end) errors.operating_hours_end = 'Enter the closing time, or leave both operating hours blank.';
     if (end && !start) errors.operating_hours_start = 'Enter the opening time, or leave both operating hours blank.';
-    if (start && end && !errors.operating_hours_start && !errors.operating_hours_end && start >= end) {
+    const sqlTime = (time) => time.length === 5 ? `${time}:00` : time;
+    if (start && end && !errors.operating_hours_start && !errors.operating_hours_end && sqlTime(start) >= sqlTime(end)) {
         errors.operating_hours_end = 'Closing time must be later than opening time on the same day.';
     }
 
@@ -124,7 +125,7 @@ export function buildListingInput(values) {
         listing[field] = values[field] === null ? null : Number(values[field].toFixed(6));
     }
     for (const field of ['check_in_time', 'check_out_time', 'operating_hours_start', 'operating_hours_end']) {
-        listing[field] = values[field] ? `${values[field]}:00` : null;
+        listing[field] = values[field] ? (values[field].length === 5 ? `${values[field]}:00` : values[field]) : null;
     }
     listing.cost_cents = costToCents(values.cost.trim());
     listing.max_guests = Number(values.max_guests);

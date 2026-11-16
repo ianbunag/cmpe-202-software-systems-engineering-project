@@ -22,11 +22,16 @@ import {apiFetch} from '../../services/api.js';
 const ADDRESS_FIELDS = ['street_address', 'city', 'state', 'zip_code'];
 
 export default function NewListingPage() {
-    useTitle('New Listing');
+    return <ListingForm/>;
+}
+
+export function ListingForm({initialValues = null, listingId = null}) {
+    const editing = listingId !== null;
+    useTitle(editing ? 'Edit Listing' : 'New Listing');
     const navigate = useNavigate();
     const form = useRef(null);
     const submitting = useRef(false);
-    const [values, setValues] = useState(createListingValues);
+    const [values, setValues] = useState(() => initialValues ?? createListingValues());
     const [touched, setTouched] = useState({});
     const [attempted, setAttempted] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -94,9 +99,14 @@ export default function NewListingPage() {
         setSubmitError('');
         setServerErrors({});
         try {
-            const listingId = await submitListing(values, apiFetch);
-            navigate(`/listings/${listingId}`, {replace: true});
+            const copy = event.nativeEvent.submitter?.value === 'copy';
+            const savedId = await submitListing(values, apiFetch, {listingId: editing && !copy ? listingId : null});
+            navigate(`/listings/${savedId}`, {replace: true});
         } catch (error) {
+            if ([401, 403].includes(error.status)) {
+                navigate('/listings/error', {replace: true});
+                return;
+            }
             setSubmitError(error.message || 'The listing could not be saved. Please try again.');
             setServerErrors(error.fieldErrors || {});
         } finally {
@@ -108,7 +118,7 @@ export default function NewListingPage() {
     return (
         <Container maxWidth="md" sx={{py: {xs: 6, md: 10}}}>
             <Typography variant="h4" component="h1" sx={{fontWeight: 800, mb: 1}}>
-                New Listing
+                {editing ? 'Edit Listing' : 'New Listing'}
             </Typography>
             <Typography color="text.secondary" sx={{mb: 4}}>
                 Tell guests about your property. Fields marked with * are required.
@@ -116,7 +126,7 @@ export default function NewListingPage() {
             <Paper
                 ref={form}
                 component="form"
-                aria-label="New listing"
+                aria-label={editing ? 'Edit listing' : 'New listing'}
                 noValidate
                 onSubmit={handleSubmit}
                 elevation={0}
@@ -179,10 +189,10 @@ export default function NewListingPage() {
                             Check-in and check-out hours may span an overnight stay.
                         </Typography>
                         <Grid container spacing={3}>
-                            {field('operating_hours_start', 'Operating hours — opens', {size: 6, type: 'time', inputProps: {step: 60}})}
-                            {field('operating_hours_end', 'Operating hours — closes', {size: 6, type: 'time', inputProps: {step: 60}})}
-                            {field('check_in_time', 'Check-in hour', {required: true, size: 6, type: 'time', inputProps: {step: 60}})}
-                            {field('check_out_time', 'Check-out hour', {required: true, size: 6, type: 'time', inputProps: {step: 60}})}
+                            {field('operating_hours_start', 'Operating hours — opens', {size: 6, type: 'time', inputProps: {step: editing ? 1 : 60}})}
+                            {field('operating_hours_end', 'Operating hours — closes', {size: 6, type: 'time', inputProps: {step: editing ? 1 : 60}})}
+                            {field('check_in_time', 'Check-in hour', {required: true, size: 6, type: 'time', inputProps: {step: editing ? 1 : 60}})}
+                            {field('check_out_time', 'Check-out hour', {required: true, size: 6, type: 'time', inputProps: {step: editing ? 1 : 60}})}
                         </Grid>
                     </FormSection>
 
@@ -191,9 +201,10 @@ export default function NewListingPage() {
                         {submitError && <Alert severity="error" sx={{mb: 3}}>{submitError}</Alert>}
                         <Stack direction={{xs: 'column', sm: 'row'}} spacing={2}>
                             <Button type="submit" variant="contained" size="large" disabled={!isValid || isSubmitting} startIcon={isSubmitting ? <CircularProgress size={18} color="inherit"/> : undefined} sx={{textTransform: 'none', fontWeight: 700}}>
-                                {isSubmitting ? 'Submitting…' : 'Submit'}
+                                {isSubmitting ? 'Submitting…' : editing ? 'Edit Listing' : 'Submit'}
                             </Button>
-                            <Button component={Link} to="/listings" disabled={isSubmitting} color="inherit" size="large" sx={{textTransform: 'none'}}>Cancel</Button>
+                            {editing && <Button type="submit" value="copy" variant="outlined" size="large" disabled={!isValid || isSubmitting} sx={{textTransform: 'none'}}>Create as New Listing</Button>}
+                            <Button component={Link} to={editing ? `/listings/${listingId}` : '/listings'} disabled={isSubmitting} color="inherit" size="large" sx={{textTransform: 'none'}}>{editing ? 'Cancel Edit' : 'Cancel'}</Button>
                         </Stack>
                     </Box>
                 </Stack>

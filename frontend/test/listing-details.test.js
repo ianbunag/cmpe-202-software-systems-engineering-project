@@ -25,7 +25,7 @@ test('invalid and missing listings produce not-found states', async () => {
 
 test('server and network errors produce readable errors instead of listing content', async () => {
     const denied = await fetchListingDetails('123', async () => Response.json({message: 'Forbidden'}, {status: 403}));
-    assert.equal(denied.error, 'Forbidden');
+    assert.equal(denied.forbidden, true);
     for (const request of [
         async () => new Response('bad gateway', {status: 502}),
         async () => Response.json({success: true}),

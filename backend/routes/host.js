@@ -2,7 +2,7 @@ import {Router} from 'express';
 import multer from 'multer';
 import knex from '../database.js';
 import requireAuth from '../middlewares/auth.js';
-import {createListing, findListing, findListingPhoto} from '../services/listings.js';
+import {createListing, findListing, findListingPhoto, getListingForEdit, updateListing} from '../services/listings.js';
 import {PHOTO_LIMITS, validateListingInput} from '../utils/listing-input.js';
 import {sendNotFound} from '../utils/http-responses.js';
 
@@ -20,8 +20,29 @@ const uploadPhotos = multer({
     },
 }).array('photos', PHOTO_LIMITS.count);
 
+function receiveListingUpload(req, res, next) {
+    if (!req.is('multipart/form-data')) {
+        return res.status(415).json({success: false, message: 'Send listing details and photos as multipart/form-data.'});
+    }
+    uploadPhotos(req, res, (error) => {
+        if (!error) return next();
+        const tooLarge = ['LIMIT_FILE_SIZE', 'LIMIT_FIELD_VALUE'].includes(error.code);
+        const field = error.code === 'LIMIT_FIELD_VALUE' ? '_form' : 'photos';
+        const message = tooLarge ? 'Photos must be at most 5 MB each and listing details at most 1 MB.' : 'Upload at most 10 photos in the photos field and one listing field.';
+        return res.status(tooLarge ? 413 : 400).json({success: false, message, errors: {[field]: message}});
+    });
+}
+
+function editFailure(error, res, next) {
+    if ([403, 404].includes(error.status)) return res.status(error.status).json({success: false, message: error.message, code: error.code});
+    const publicError = new Error('The listing could not be saved or loaded. Please try again.');
+    publicError.status = 500;
+    return next(publicError);
+}
+
 export function createHostRouter({
     database = knex, authenticate = requireAuth(['host']), listings = {findListing, findListingPhoto},
+    edits = {getListingForEdit, updateListing},
 } = {}) {
     const router = Router();
     router.use(authenticate);
@@ -63,18 +84,41 @@ export function createHostRouter({
         }
     });
 
-    router.post('/listings', (req, res, next) => {
-        if (!req.is('multipart/form-data')) {
-            return res.status(415).json({success: false, message: 'Send listing details and photos as multipart/form-data.'});
+    router.get('/listings/:listingId/edit', async (req, res, next) => {
+        const {listingId} = req.params;
+        if (!isId(listingId)) return sendNotFound(res, 'Listing not found.');
+        try {
+            const input = await edits.getListingForEdit(database, listingId, req.user.userId);
+            res.set('Cache-Control', 'private, no-store');
+            return res.json({success: true, ...input});
+        } catch (error) {
+            return editFailure(error, res, next);
         }
-        uploadPhotos(req, res, (error) => {
-            if (!error) return next();
-            const tooLarge = ['LIMIT_FILE_SIZE', 'LIMIT_FIELD_VALUE'].includes(error.code);
-            const field = error.code === 'LIMIT_FIELD_VALUE' ? '_form' : 'photos';
-            const message = tooLarge ? 'Photos must be at most 5 MB each and listing details at most 1 MB.' : 'Upload at most 10 photos in the photos field and one listing field.';
-            return res.status(tooLarge ? 413 : 400).json({success: false, message, errors: {[field]: message}});
-        });
-    }, async (req, res, next) => {
+    });
+
+    router.put('/listings/:listingId', async (req, res, next) => {
+        if (!isId(req.params.listingId)) return sendNotFound(res, 'Listing not found.');
+        try {
+            // Reject non-owners before buffering files; check again in the transaction.
+            await edits.getListingForEdit(database, req.params.listingId, req.user.userId);
+            return next();
+        } catch (error) {
+            return editFailure(error, res, next);
+        }
+    }, receiveListingUpload, async (req, res, next) => {
+        const input = validateListingInput(req.body?.listing, req.files);
+        if (Object.keys(input.errors).length) {
+            return res.status(400).json({success: false, message: 'Please correct the listing details.', errors: input.errors});
+        }
+        try {
+            const listingId = await edits.updateListing(database, req.params.listingId, req.user.userId, input);
+            return res.json({success: true, listingId});
+        } catch (error) {
+            return editFailure(error, res, next);
+        }
+    });
+
+    router.post('/listings', receiveListingUpload, async (req, res, next) => {
         const input = validateListingInput(req.body?.listing, req.files);
         if (Object.keys(input.errors).length) {
             return res.status(400).json({success: false, message: 'Please correct the listing details.', errors: input.errors});
