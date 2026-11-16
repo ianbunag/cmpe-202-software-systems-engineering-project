@@ -2,3 +2,4 @@
 PERSONAL_AGENTS.md
 .DS_Store
 .local
+.env

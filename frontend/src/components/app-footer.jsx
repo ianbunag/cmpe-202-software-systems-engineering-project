@@ -4,13 +4,12 @@ import Divider from '@mui/material/Divider';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {Link as RouterLink} from 'react-router';
 import BrandLogo from './brand-logo.jsx';
-import {apiFetch} from "../services/api.js";
 
 export default function AppFooter() {
-    const year = useCurrentYear();
+    const year = useState(() => new Date().getFullYear());
 
     return (
         <Box
@@ -83,32 +82,4 @@ export default function AppFooter() {
             </Container>
         </Box>
     );
-}
-
-function useCurrentYear() {
-    const [year, setYear] = useState(() => new Date().getFullYear());
-
-    useEffect(() => {
-        const controller = new AbortController();
-
-        apiFetch('/utilities/date', {signal: controller.signal})
-            .then((res) => {
-                if (!res.ok) {
-                    throw new Error(`Failed to fetch date: ${res.status}`);
-                }
-                return res.json();
-            })
-            .then((data) => {
-                if (typeof data?.year === 'number') {
-                    setYear(data.year);
-                }
-            })
-            .catch((err) => console.log(err));
-
-        return () => {
-            controller.abort();
-        };
-    }, []);
-
-    return year;
 }

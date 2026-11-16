@@ -6,12 +6,14 @@ import LandingPage from './pages/landing/index.jsx';
 import RootLayout from './layouts/root-layout.jsx';
 import LoginPage from './pages/login/index.jsx';
 import LogoutPage from './pages/logout.jsx';
-import ExamplesPage from './pages/examples.jsx';
 import NotFoundPage from './components/not-found-page.jsx';
 import PrivacyPage from './pages/privacy.jsx';
 import TermsPage from './pages/terms.jsx';
 import NewListingPage from './pages/listings/new.jsx';
 import ListingDetailsPage from './pages/listings/details.jsx';
+import RentalsPage from './pages/rentals/index.jsx';
+import RentalDetailsPage from './pages/rentals/details.jsx';
+import AdminDashboardPage from './pages/admin/index.jsx';
 
 export default function AppRouter() {
     return (
@@ -25,10 +27,7 @@ export default function AppRouter() {
                         path="/rentals"
                         element={
                             <GuardedPage allowedRoles={['customer']}>
-                                <PlaceholderPage
-                                    heading="Vacation Rentals"
-                                    message="Browse and search rental properties."
-                                />
+                                <RentalsPage/>
                             </GuardedPage>
                         }
                     />
@@ -36,10 +35,7 @@ export default function AppRouter() {
                         path="/rentals/:id"
                         element={
                             <GuardedPage allowedRoles={['customer']}>
-                                <PlaceholderPage
-                                    heading="Rental Details"
-                                    message="View listing details and book your stay."
-                                />
+                                <RentalDetailsPage/>
                             </GuardedPage>
                         }
                     />
@@ -96,10 +92,7 @@ export default function AppRouter() {
                         path="/admin"
                         element={
                             <GuardedPage allowedRoles={['admin']}>
-                                <PlaceholderPage
-                                    heading="Admin Dashboard"
-                                    message="System analytics and platform overview."
-                                />
+                                <AdminDashboardPage/>
                             </GuardedPage>
                         }
                     />
@@ -128,7 +121,6 @@ export default function AppRouter() {
                     <Route path="/privacy" element={<PrivacyPage/>}/>
                     <Route path="/terms" element={<TermsPage/>}/>
                     <Route path="/company-details" element={<CompanyDetailsPage/>}/>
-                    <Route path="/examples/not-found" element={<ExamplesPage/>}/>
                     <Route path="*" element={<NotFoundPage/>}/>
                 </Route>
             </Routes>

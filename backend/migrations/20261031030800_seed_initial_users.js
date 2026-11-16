@@ -3,31 +3,44 @@
  * @returns {Promise<void>}
  */
 export async function up(knex) {
-    await knex.raw(`
-        INSERT INTO app_user (firebase_uid, name, email, user_type)
-        VALUES
-            ('placeholder_admin_johnian_bunag', 'John Ian Buñag', 'johnian.bunag@sjsu.edu', 'admin'),
-            ('placeholder_admin_bayjbnb', 'Admin User', 'admin.bayjbnb@ianbunag.dev', 'admin'),
-            ('placeholder_host_bayjbnb', 'Host User', 'host.bayjbnb@ianbunag.dev', 'host'),
-            ('placeholder_customer_bayjbnb', 'Customer User', 'customer.bayjbnb@ianbunag.dev', 'customer')
-        ON DUPLICATE KEY UPDATE
-            name = VALUES(name),
-            user_type = VALUES(user_type)
-    `);
+    await knex('app_user')
+        .insert([
+            {
+                firebase_uid: 'placeholder_admin_johnian_bunag',
+                name: 'John Ian Buñag',
+                email: 'johnian.bunag@sjsu.edu',
+                user_type: 'admin',
+            },
+            {
+                firebase_uid: 'placeholder_admin_bayjbnb',
+                name: 'Admin User',
+                email: 'admin.bayjbnb@ianbunag.dev',
+                user_type: 'admin',
+            },
+            {
+                firebase_uid: 'placeholder_host_bayjbnb',
+                name: 'Host User',
+                email: 'host.bayjbnb@ianbunag.dev',
+                user_type: 'host',
+            },
+            {
+                firebase_uid: 'placeholder_customer_bayjbnb',
+                name: 'Customer User',
+                email: 'customer.bayjbnb@ianbunag.dev',
+                user_type: 'customer',
+            },
+        ])
+        .onConflict('email')
+        .merge(['name', 'user_type']);
 }
 
 /**
  * @param {import('knex').Knex} knex
  * @returns {Promise<void>}
  */
+// eslint-disable-next-line no-unused-vars
 export async function down(knex) {
-    await knex.raw(`
-        DELETE FROM app_user
-        WHERE email IN (
-            'johnian.bunag@sjsu.edu',
-            'admin.bayjbnb@ianbunag.dev',
-            'host.bayjbnb@ianbunag.dev',
-            'customer.bayjbnb@ianbunag.dev'
-        )
-    `);
+    // Intentionally a no-op: Preserve seeded user accounts during rollback to safeguard
+    // referential integrity with dependent relational entities (such as properties,
+    // reservations, reviews, and transaction records) that reference these user IDs.
 }

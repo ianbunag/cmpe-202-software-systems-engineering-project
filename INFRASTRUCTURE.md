@@ -51,3 +51,72 @@ The Terraform configuration requires these exact secret names:
 The Terraform configuration in [`terraform/authentication.tf`](./terraform/authentication.tf) defines an output named `firebase_client_config`.
 
 When applied, synchronize this output with [`frontend/src/firebase-config.json`](frontend/src/firebase-config.json)
+
+---
+
+## 2. Google Maps Platform Free-Tier Hard Cap Quotas
+
+Google Maps Platform grants a $200 recurring credit each month (~$6.60/day). To guarantee the project never incurs charges—both for currently implemented features and any future capabilities—set the following hard quota caps in **[Google Maps Platform > Quotas](https://console.cloud.google.com/google/maps-apis/quotas)**:
+
+| API | Metric Name | App Status | Recommended Daily Cap | Recommended Per-Minute Cap | Description / Purpose |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Maps JavaScript API** | `Map loads` | **✅ In Use** | **500 / day** | 60 / min | Core Maps JS script & interactive map rendering |
+| **Maps JavaScript API** | `3D Map loads` | ⚪ Unused | **200 / day** | 30 / min | Photorealistic 3D map views |
+| **Maps JavaScript API** | `Maps Grounding Widget` | ⚪ Unused | **200 / day** | 30 / min | Embedded Maps grounding widgets |
+| **Places API (New)** | `AutocompletePlacesRequest` | **✅ In Use** | **1,000 / day** | 60 / min | Address input autocomplete suggestions |
+| **Places API (New)** | `GetPlaceRequest` | **✅ In Use** | **300 / day** | 60 / min | Place details, coordinates, and address components |
+| **Places API (New)** | `GetPhotoMediaRequest` | ⚪ Unused | **200 / day** | 30 / min | Google Place photo downloads |
+| **Places API (New)** | `LookupMediaRequest` | ⚪ Unused | **200 / day** | 30 / min | Place photo metadata lookup |
+| **Places API (New)** | `SearchNearbyRequest` | ⚪ Unused | **100 / day** | 30 / min | Nearby places search |
+| **Places API (New)** | `SearchTextRequest` | ⚪ Unused | **100 / day** | 30 / min | Text query places search |
+| **Places API (New)** | `SearchMediaRequest` | ⚪ Unused | **100 / day** | 30 / min | Place media search |
+| **Places API (New)** | `LookupReviewPostsRequest` | ⚪ Unused | **100 / day** | 30 / min | Place reviews and ratings |
+| **Places API (New)** | `SearchReviewPostsRequest` | ⚪ Unused | **100 / day** | 30 / min | Place reviews and user posts search |
+| **Places API (New)** | `LookupUserContentSummaryRequest` | ⚪ Unused | **100 / day** | 30 / min | Place user content summary |
+
+> **Per-User Limits**: You do not need to configure the `* per minute per user` quotas; the global daily and per-minute ceilings above provide 100% of the cost and rate protection.
+>
+> **Safety Guarantee**: When a daily cap is reached, Google immediately returns a quota limit error rather than billing the account, ensuring 100% adherence to the free tier.
+
+---
+
+## 3. GitHub Provider Token (Least-Privilege Fine-Grained PAT)
+
+The Terraform configuration manages GitHub Actions Secrets (`STAGING_SSH_KEY`, `STAGING_HOST`, `STAGING_FRONTEND_ENV`) and the repository deploy key (`github_repository_deploy_key.staging`).
+
+To adhere to the principle of least privilege, generate a scoped **Fine-Grained Personal Access Token** restricted solely to this repository and the exact required permissions:
+
+### Step 1: Create the Fine-Grained Token
+1. Go to GitHub **Settings** &rarr; **Developer Settings** &rarr; **Personal access tokens** &rarr; **[Fine-grained tokens](https://github.com/settings/tokens?type=beta)**.
+2. Click **Generate new token**.
+3. Configure Token Details:
+   - **Token name**: `terraform-cmpe-202`
+   - **Expiration**: Select your preferred duration (e.g., 90 days).
+   - **Resource owner**: `ianbunag`
+4. Under **Repository access**:
+   - Select **Only select repositories**.
+   - Choose: `cmpe-202-software-systems-engineering-project`.
+
+### Step 2: Grant Minimal Permissions
+Under **Repository permissions**, configure only:
+
+| Permission | Access Level | Purpose |
+| :--- | :--- | :--- |
+| **Secrets** | **Read and write** | Required to manage `github_actions_secret` (`STAGING_SSH_KEY`, `STAGING_HOST`, `STAGING_FRONTEND_ENV`) |
+| **Administration** | **Read and write** | Required to manage `github_repository_deploy_key` (`Staging EC2 Git Pull Key`) |
+| **Actions** | **Read and write** | Required to trigger `deploy-staging.yml` workflow dispatch when environment variables change |
+| **Metadata** | *Read-only* | Automatically included by GitHub for all tokens |
+
+*Leave all other repository and account permissions set to **No access**.*
+
+5. Click **Generate token** and copy the generated token (`github_pat_...`).
+
+---
+
+## 4. GitHub Container Registry (GHCR) Public Visibility (One-Time Setup)
+
+Both Staging (EC2 Docker Compose) and Production (AWS ECS Fargate via OCI manifest lookups) pull container images anonymously without requiring registry credentials. Set package visibility to **Public**:
+
+1. **[Backend Package Settings](https://github.com/users/ianbunag/packages/container/package/cmpe-202-backend/settings)** &rarr; **Danger Zone** &rarr; **Change package visibility** &rarr; select **Public**.
+2. **[Frontend Package Settings](https://github.com/users/ianbunag/packages/container/package/cmpe-202-frontend/settings)** &rarr; **Danger Zone** &rarr; **Change package visibility** &rarr; select **Public**.
+

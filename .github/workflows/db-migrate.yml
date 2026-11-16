@@ -1,0 +1,48 @@
+name: Database Migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'NPM migration command to execute'
+        required: true
+        default: 'db:migrate:all'
+        type: choice
+        options:
+          - 'db:migrate:all'
+          - 'db:migrate'
+          - 'db:rollback'
+
+jobs:
+  run-migrations:
+    name: Execute Database Migrations on RDS
+    if: github.repository_owner == 'ianbunag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Write Backend .env file
+        working-directory: backend
+        env:
+          PROD_DB_ENV: ${{ secrets.PROD_DB_ENV }}
+        run: |
+          echo "$PROD_DB_ENV" > .env
+
+      - name: Run NPM Migration Command
+        working-directory: backend
+        run: |
+          COMMAND="${{ github.event.inputs.command || 'db:migrate:all' }}"
+          echo "Executing: npm run $COMMAND"
+          npm run "$COMMAND"

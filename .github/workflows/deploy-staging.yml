@@ -1,0 +1,138 @@
+name: Deploy Staging
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  actions: read
+
+jobs:
+  check-staging-environment:
+    name: Check Staging Environment Status
+    if: github.repository_owner == 'ianbunag'
+    runs-on: ubuntu-latest
+    outputs:
+      is_active: ${{ steps.check.outputs.is_active }}
+    steps:
+      - name: Verify Environment Secrets & Host Readiness
+        id: check
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          STAGING_FRONTEND_ENV: ${{ secrets.STAGING_FRONTEND_ENV }}
+        run: |
+          if [ -z "$STAGING_HOST" ] || [ -z "$STAGING_SSH_KEY" ] || [ -z "$STAGING_FRONTEND_ENV" ]; then
+            echo "::notice title=Staging Inactive::Staging deployment skipped: Required secrets (STAGING_HOST, STAGING_SSH_KEY, and/or STAGING_FRONTEND_ENV) are not configured."
+            echo "is_active=false" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          mkdir -p ~/.ssh
+          echo "$STAGING_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          echo "Checking connectivity to staging host at $STAGING_HOST..."
+          if ! ssh -i ~/.ssh/id_ed25519 -o ConnectTimeout=10 -o BatchMode=yes -o StrictHostKeyChecking=no ubuntu@"$STAGING_HOST" "true" 2>/dev/null; then
+            echo "::notice title=Staging Inactive::Staging deployment skipped: The staging instance at $STAGING_HOST is currently stopped or unreachable via SSH."
+            echo "is_active=false" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          echo "Verifying bootstrap readiness on staging host..."
+          if ! ssh -i ~/.ssh/id_ed25519 -o ConnectTimeout=10 -o BatchMode=yes -o StrictHostKeyChecking=no ubuntu@"$STAGING_HOST" "[ -f /usr/local/bin/ansible-docker-user.sh ]" 2>/dev/null; then
+            echo "::warning title=Staging Initializing::Staging instance is online, but /usr/local/bin/ansible-docker-user.sh is not yet present. The server may still be running initial startup bootstrap. Skipping deploy."
+            echo "is_active=false" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          echo "Staging environment is active, reachable, and ready for deployment."
+          echo "is_active=true" >> $GITHUB_OUTPUT
+
+  build-staging-frontend:
+    name: Build & Push Staging Frontend Image to GHCR
+    if: github.repository_owner == 'ianbunag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get Build Timestamp
+        id: build_meta
+        run: echo "timestamp=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_OUTPUT
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Write Frontend .env file
+        run: |
+          if [ -n "${{ secrets.STAGING_FRONTEND_ENV }}" ]; then
+            echo "${{ secrets.STAGING_FRONTEND_ENV }}" > frontend/.env
+          fi
+
+      - name: Build and push Frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/staging-frontend/Dockerfile
+          push: true
+          tags: ghcr.io/ianbunag/cmpe-202-frontend:staging
+          build-args: |
+            COMMIT_SHA=${{ github.sha }}
+            BUILD_TIME=${{ steps.build_meta.outputs.timestamp }}
+
+  wait-for-backend-build:
+    name: Wait for Backend Build
+    if: github.repository_owner == 'ianbunag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Watch Backend Container Build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo "Checking backend container build status for commit ${{ github.sha }}..."
+          RUN_ID=""
+          for i in $(seq 1 15); do
+            RUN_ID=$(gh run list --workflow=build-backend.yml --commit="${{ github.sha }}" --json databaseId --jq '.[0].databaseId // empty')
+            if [ -n "$RUN_ID" ]; then
+              break
+            fi
+            echo "Waiting for build-backend workflow to be registered... (attempt $i/15)"
+            sleep 2
+          done
+
+          if [ -n "$RUN_ID" ]; then
+            echo "Waiting for build-backend run $RUN_ID to complete..."
+            gh run watch "$RUN_ID" --exit-status
+          else
+            echo "No build-backend run found for commit ${{ github.sha }} after 30 seconds."
+            exit 1
+          fi
+
+  deploy-to-ec2:
+    name: Deploy to Staging EC2
+    needs: [check-staging-environment, build-staging-frontend, wait-for-backend-build]
+    if: github.repository_owner == 'ianbunag' && needs.check-staging-environment.outputs.is_active == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SSH Deploy Key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.STAGING_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H ${{ secrets.STAGING_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Trigger Ansible Deploy on EC2
+        run: |
+          ssh ubuntu@${{ secrets.STAGING_HOST }} "/usr/local/bin/ansible-docker-user.sh"

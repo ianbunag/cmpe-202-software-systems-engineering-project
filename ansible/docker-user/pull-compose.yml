@@ -1,0 +1,9 @@
+# Targeted for execution with Ansible 2.21.6.
+---
+- name: Copy docker-compose.staging.yml to staging directory
+  copy:
+    src: "{{ playbook_dir }}/docker-compose.staging.yml"
+    dest: "{{ staging_dir }}/docker-compose.yml"
+    owner: ubuntu
+    group: ubuntu
+    mode: "0644"
