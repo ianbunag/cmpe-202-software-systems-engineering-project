@@ -10,12 +10,25 @@ import Typography from '@mui/material/Typography';
 import RentalPhotos from './rental-photos.jsx';
 import {formatCents, formatTime, formatWindow} from './rental-search.js';
 
-export default function RentalCard({rental, nights, searchQuery}) {
+export default function RentalCard({rental, nights, searchQuery, selected = false, onSelect = null}) {
     const detailsPath = `/rentals/${rental.id}?${searchQuery}`;
     const {address, contact, operatingHours} = rental;
 
     return (
-        <Paper component="article" aria-labelledby={`rental-${rental.id}-name`} elevation={0} sx={{p: 3, borderRadius: 3, border: 1, borderColor: 'divider'}}>
+        <Paper
+            component="article"
+            aria-labelledby={`rental-${rental.id}-name`}
+            elevation={0}
+            onMouseEnter={() => onSelect?.(rental.id)}
+            sx={{
+                p: 3,
+                borderRadius: 3,
+                border: 1,
+                borderColor: selected ? 'primary.main' : 'divider',
+                boxShadow: selected ? 2 : 0,
+                transition: 'border-color 0.2s, box-shadow 0.2s',
+            }}
+        >
             <Grid container spacing={3}>
                 <Grid size={{xs: 12, md: 4}}>
                     <RentalPhotos name={rental.name} photos={rental.photos}/>

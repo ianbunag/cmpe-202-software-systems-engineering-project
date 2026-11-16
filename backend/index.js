@@ -6,8 +6,6 @@ import authRouter from './routes/auth.js';
 import customerRouter from './routes/customer.js';
 import hostRouter from './routes/host.js';
 import adminRouter from './routes/admin.js';
-import examplesRouter from './routes/examples.js';
-import utilitiesRouter from './routes/utilities.js';
 import { getVersion } from './handlers/version.js';
 
 const app = express();
@@ -19,8 +17,6 @@ app.use('/auth', authRouter);
 app.use('/customer', customerRouter);
 app.use('/host', hostRouter);
 app.use('/admin', adminRouter);
-app.use('/utilities', utilitiesRouter);
-app.use('/examples', examplesRouter);
 app.get('/version', getVersion);
 app.use(notFound);
 app.use(errorHandler);
