@@ -119,6 +119,8 @@ For Sprint 4 (10/26–11/08), the team committed to 51 story points focused on d
 
 ### Sprint Planning
 
+For Sprint 5 (11/09–11/22), the team committed to 47 story points across 10 tasks focused on completing core domain features, expanding customer booking and review capabilities, integrating interactive maps, and finalizing architectural documentation. Several feature commitments were carried over from Sprint 4: Alex continues refining the Admin Approvals Queue after initial testing surfaced issues requiring correction; Bryce continues work on the Customer Listing Details Page; and Yinlong carries forward host listing workflows to conclude full-stack integration for the Create Listing page before advancing the Edit Listing page. Newly pulled tasks center on rounding out the end-to-end user experience: Bryce pulled in the Customer Bookings page to allow guests to manage and cancel reservations, along with the Add Review functionality for completed stays. To assist Bryce and accelerate customer flow completion, John took ownership of integrating Google Maps address search autocomplete and dynamic pin rendering across both the rentals search results and listing details views. In parallel, John pulled in foundational and delivery tasks, including pruning boilerplate example endpoints, generating remaining UML deployment architecture diagrams with auto-scaling policies, drafting completed page wireframes, and orchestrating sprint ceremonies. Across planning discussions, the team aligned on targeting feature completion by the first week of Sprint 6, preserving the final sprint week for end-to-end integration testing, polish, and demo preparation.
+
 ### Daily Scrum #1
 
 ### Daily Scrum #2
