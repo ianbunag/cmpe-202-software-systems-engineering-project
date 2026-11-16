@@ -27,6 +27,18 @@ export async function loginAsGuest(logout, navigate) {
     navigate('/login', {replace: true});
 }
 
+export async function deleteListing(id, request, navigate) {
+    let deleted = false;
+    try {
+        const path = listingDetailsPath(id);
+        if (path) deleted = (await request(path, {method: 'DELETE'})).status === 204;
+    } catch {
+        // A failed request must never appear to have deleted the listing.
+    }
+    navigate(deleted ? '/listings' : '/listings/error', {replace: true});
+    return deleted;
+}
+
 export function formatScheduleRow(row) {
     const target = row.schedule_type === 'weekly'
         ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][row.day_of_week]

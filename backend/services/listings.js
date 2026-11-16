@@ -75,6 +75,16 @@ export async function updateListing(database, listingId, hostId, {listing, photo
     });
 }
 
+export async function deleteListing(database, listingId, hostId) {
+    if (hostId == null) throw new Error('Listing deletion is forbidden.');
+    // A single conditional UPDATE checks current ownership atomically. Keep
+    // bookings, photos, and schedules for history; active reads hide this row.
+    const affected = await database('listing')
+        .where({listing_id: listingId, host_id: hostId}).whereNull('deleted_on')
+        .update({deleted_on: database.fn.now(), updated_at: database.fn.now()});
+    if (affected !== 1) throw new Error('Listing deletion is forbidden.');
+}
+
 export async function createListing(database, hostId, {listing, photos}) {
     return database.transaction(async (transaction) => {
         const [listingId] = await transaction('listing').insert({

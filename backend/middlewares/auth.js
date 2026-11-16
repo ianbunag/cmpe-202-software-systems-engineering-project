@@ -1,7 +1,7 @@
 import knex from '../database.js';
 import { verifyFirebaseToken } from '../utils/firebase-token.js';
 
-export default function requireAuth(allowedRoles = []) {
+export default function requireAuth(allowedRoles = [], {unauthorizedStatus = 401} = {}) {
   return async (req, res, next) => {
     try {
       const verified = await verifyFirebaseToken(req);
@@ -26,7 +26,7 @@ export default function requireAuth(allowedRoles = []) {
 
       return next();
     } catch (err) {
-      return res.status(401).json({
+      return res.status(unauthorizedStatus).json({
         success: false,
         message: err.message || 'Unauthorized: Token validation failed.',
       });

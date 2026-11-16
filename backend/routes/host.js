@@ -2,7 +2,7 @@ import {Router} from 'express';
 import multer from 'multer';
 import knex from '../database.js';
 import requireAuth from '../middlewares/auth.js';
-import {createListing, findListing, findListingPhoto, getListingForEdit, updateListing} from '../services/listings.js';
+import {createListing, deleteListing, findListing, findListingPhoto, getListingForEdit, updateListing} from '../services/listings.js';
 import {PHOTO_LIMITS, validateListingInput} from '../utils/listing-input.js';
 import {sendNotFound} from '../utils/http-responses.js';
 
@@ -40,8 +40,13 @@ function editFailure(error, res, next) {
     return next(publicError);
 }
 
+function authenticateHost(req, res, next) {
+    // The delete contract uses 403 for all failures, including expired sessions.
+    return requireAuth(['host'], {unauthorizedStatus: req.method === 'DELETE' ? 403 : 401})(req, res, next);
+}
+
 export function createHostRouter({
-    database = knex, authenticate = requireAuth(['host']), listings = {findListing, findListingPhoto},
+    database = knex, authenticate = authenticateHost, listings = {findListing, findListingPhoto},
     edits = {getListingForEdit, updateListing},
 } = {}) {
     const router = Router();
@@ -49,6 +54,19 @@ export function createHostRouter({
 
     router.get('/example', (req, res) => {
         res.json({success: true, message: 'Welcome to the Host API.', user: req.user});
+    });
+
+    router.delete('/listings/:listingId', async (req, res) => {
+        res.set('Cache-Control', 'private, no-store');
+        try {
+            if (!isId(req.params.listingId)) throw new Error('Invalid listing ID.');
+            await deleteListing(database, req.params.listingId, req.user.userId);
+            return res.status(204).end();
+        } catch {
+            // Invalid IDs, non-owners, removed/missing rows, and storage failures
+            // all follow the requested 403 contract without exposing SQL details.
+            return res.status(403).json({success: false, message: 'Listing deletion is forbidden.'});
+        }
     });
 
     router.get('/listings/:listingId', async (req, res, next) => {

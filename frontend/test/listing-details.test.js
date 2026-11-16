@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {fetchListingDetails, formatScheduleRow, listingDetailsPath, loginAsGuest} from '../src/pages/listings/listing-details.js';
+import {deleteListing, fetchListingDetails, formatScheduleRow, listingDetailsPath, loginAsGuest} from '../src/pages/listings/listing-details.js';
 
 test('listing read paths accept unsigned bigint IDs without allowing path injection', () => {
     for (const id of ['1', '123', '18446744073709551615']) assert.equal(listingDetailsPath(id), `/host/listings/${id}`);
@@ -52,4 +52,43 @@ test('schedule labels distinguish weekly, exact-date, and blocked windows', () =
     assert.equal(formatScheduleRow(row), 'Monday: 9:00 AM – 5:00 PM');
     assert.equal(formatScheduleRow({...row, is_available: false}), 'Monday: 9:00 AM – 5:00 PM (blocked)');
     assert.match(formatScheduleRow({...row, schedule_type: 'date_override', availability_date: '2026-11-26'}), /Nov 26, 2026/);
+});
+
+test('confirmed deletion sends DELETE and accepts only an empty 204 before redirecting', async () => {
+    const calls = [];
+    const deleted = await deleteListing('123', async (path, options) => {
+        calls.push([path, options]);
+        return {status: 204, json: () => assert.fail('204 must not be parsed as JSON')};
+    }, (...args) => calls.push(args));
+    assert.equal(deleted, true);
+    assert.deepEqual(calls, [['/host/listings/123', {method: 'DELETE'}], ['/listings', {replace: true}]]);
+});
+
+test('failed deletion, unexpected success codes, and network errors redirect to the forbidden page', async () => {
+    for (const request of [
+        async () => new Response('', {status: 403}),
+        async () => new Response('', {status: 500}),
+        async () => new Response('', {status: 200}),
+        async () => {throw new Error('offline');},
+    ]) {
+        const calls = [];
+        assert.equal(await deleteListing('123', request, (...args) => calls.push(args)), false);
+        assert.deepEqual(calls, [['/listings/error', {replace: true}]]);
+    }
+});
+
+test('invalid delete IDs never send a request', async () => {
+    const calls = [];
+    await deleteListing('../123', () => assert.fail('must not request'), (...args) => calls.push(args));
+    assert.deepEqual(calls, [['/listings/error', {replace: true}]]);
+});
+
+test('delete navigation waits until the request finishes', async () => {
+    let complete;
+    const calls = [];
+    const pending = deleteListing('123', () => new Promise((resolve) => {complete = resolve;}), (...args) => calls.push(args));
+    assert.deepEqual(calls, []);
+    complete(new Response(null, {status: 204}));
+    await pending;
+    assert.deepEqual(calls, [['/listings', {replace: true}]]);
 });
