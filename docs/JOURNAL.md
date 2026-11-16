@@ -123,6 +123,11 @@ For Sprint 5 (11/09–11/22), the team committed to 47 story points across 10 ta
 
 ### Daily Scrum #1
 
+- **Bryce**: Completed the Implement Listing Details Page ticket. Next steps are beginning implementation on the Implement Customer Bookings Page ticket. No blockers.
+- **Alex**: Continued work on the Implement Admin Approvals Queue ticket, focusing on fixing issues identified during initial testing. Next steps are finishing remaining test cases and finalizing the queue UI. No blockers.
+- **Yinlong**: Spent time on external work commitments and other projects. Next steps are focusing on the Host Dashboard and completing the implementation before class tomorrow. No blockers.
+- **John**: Integrated Google Maps address autocomplete and dynamic map rendering into the customer rentals page, removed boilerplate example code across frontend and backend, and added the deployment diagram to the documentation. Next steps are adding remaining wireframes into documentation and integrating Google Maps into the rental details page after its pull request is merged to main. No blockers.
+
 ### Daily Scrum #2
 
 ## Sprint #6 (11/23-12/06)
