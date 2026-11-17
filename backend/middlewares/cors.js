@@ -4,6 +4,7 @@ export default function cors(req, res, next) {
 
     if (origin && allowedOrigins.includes(origin)) {
         res.header('Access-Control-Allow-Origin', origin);
+        res.header('Access-Control-Allow-Credentials', 'true');
         res.header('Vary', 'Origin');
     }
 
@@ -18,5 +19,5 @@ export default function cors(req, res, next) {
 }
 
 function getAllowedOrigins() {
-  return process.env.CORS_ALLOWED_ORIGINS.split(',').map((origin) => origin.trim());
+    return process.env.CORS_ALLOWED_ORIGINS.split(',').map((origin) => origin.trim());
 }

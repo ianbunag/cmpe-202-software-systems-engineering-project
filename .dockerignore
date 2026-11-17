@@ -1,0 +1,11 @@
+**/.git
+**/.github
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+!frontend/.env
+**/npm-debug.log*
+terraform/
+ansible/
+docs/

@@ -6,16 +6,23 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch --env-file=.env index.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test",
+    "db:migrate": "node --env-file=.env ./node_modules/knex/bin/cli.js migrate:up",
+    "db:migrate:all": "node --env-file=.env ./node_modules/knex/bin/cli.js migrate:latest",
+    "db:rollback": "node --env-file=.env ./node_modules/knex/bin/cli.js migrate:down",
+    "db:new-migration": "knex migrate:make"
   },
   "dependencies": {
     "express": "^5.2.1",
     "knex": "^3.3.0",
+    "multer": "^2.5.0",
     "mysql2": "^3.24.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.11.0",
+    "eslint-plugin-import-x": "^4.17.1",
     "globals": "^17.12.0"
   }
 }

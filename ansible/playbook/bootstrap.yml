@@ -1,0 +1,117 @@
+# Targeted for execution with Ansible 2.21.6.
+---
+- name: Check if swapfile exists
+  stat:
+    path: /swapfile
+  register: swapfile_stat
+
+- name: Create 2GB swapfile
+  command: fallocate -l 2G /swapfile
+  when: not swapfile_stat.stat.exists
+
+- name: Set permissions on swapfile
+  file:
+    path: /swapfile
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Format swapfile
+  command: mkswap /swapfile
+  when: not swapfile_stat.stat.exists
+
+- name: Enable swap
+  command: swapon /swapfile
+  when: not swapfile_stat.stat.exists
+  failed_when: false
+
+- name: Ensure swap is configured in fstab
+  mount:
+    name: none
+    src: /swapfile
+    fstype: swap
+    opts: sw
+    state: present
+
+- name: Tune virtual memory swappiness
+  sysctl:
+    name: vm.swappiness
+    value: "10"
+    state: present
+    reload: yes
+
+- name: Install prerequisite packages for Docker
+  apt:
+    name:
+      - ca-certificates
+      - curl
+    state: present
+    update_cache: yes
+    cache_valid_time: 86400
+    install_recommends: no
+  become: true
+
+- name: Create directory for Docker GPG keyring
+  file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Download Docker official GPG key
+  get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: "0644"
+
+- name: Configure Docker official apt repository (deb822 format)
+  copy:
+    dest: /etc/apt/sources.list.d/docker.sources
+    mode: "0644"
+    content: |
+      Types: deb
+      URIs: https://download.docker.com/linux/ubuntu
+      Suites: {{ ansible_facts['distribution_release'] | default('noble') }}
+      Components: stable
+      Architectures: amd64
+      Signed-By: /etc/apt/keyrings/docker.asc
+
+- name: Install official Docker CE and compose plugin
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+    update_cache: yes
+    install_recommends: no
+  become: true
+
+- name: Ensure Docker service is running and enabled
+  systemd:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Add ubuntu user to docker group
+  user:
+    name: ubuntu
+    groups: docker
+    append: yes
+
+- name: Create staging application directory
+  file:
+    path: /etc/bayjbnb-staging
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+
+- name: Install convenience runner script for developers
+  copy:
+    src: "{{ playbook_dir }}/terraform/scripts/ansible-docker-user.sh"
+    dest: /usr/local/bin/ansible-docker-user.sh
+    owner: root
+    group: root
+    mode: "0755"

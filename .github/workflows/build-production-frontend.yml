@@ -1,0 +1,56 @@
+name: Build Production Frontend
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  build-production-frontend:
+    name: Compile Production Frontend Artifact
+    if: github.repository_owner == 'ianbunag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get Build Metadata
+        id: build_meta
+        run: echo "timestamp=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_OUTPUT
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Configure Production Environment
+        working-directory: frontend
+        env:
+          PROD_FRONTEND_ENV: ${{ secrets.PROD_FRONTEND_ENV }}
+        run: |
+          if [ -n "$PROD_FRONTEND_ENV" ]; then
+            echo "$PROD_FRONTEND_ENV" > .env
+          fi
+          echo "{\"service\":\"frontend\",\"version\":\"1.0.0\",\"commitSha\":\"${{ github.sha }}\",\"buildTime\":\"${{ steps.build_meta.outputs.timestamp }}\"}" > public/version.json
+
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+
+      - name: Upload Production Frontend Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-production-dist
+          path: frontend/dist/
+          retention-days: 30
+          if-no-files-found: error
