@@ -369,3 +369,80 @@ The staging environment utilizes an automated GitOps bootstrapping mechanism:
 * **Cloud-Init System Provisioning**: Upon virtual machine initialization, cloud-init scripts install core dependencies (Ansible, Docker, AWS CLI), configure system-wide SSH host keys, install deployer credentials from AWS Secrets Manager, and establish a 2GB virtual memory swapfile with kernel memory tuning to ensure reliable container execution on compact compute.
 * **Pull-Based Configuration via `ansible-pull`**: The host executes `ansible-pull` directly against the Git repository to run system bootstrapping and deployment playbooks.
 * **Continuous Staging Delivery**: Automated GitHub Actions workflows deploy updates to the staging host over SSH, pulling the latest Docker Compose declarations, refreshing environment configurations from Secrets Manager, pulling updated container images, waiting for relational database health checks to report healthy, and executing database migrations directly within the containerized stack.
+
+
+---
+
+## 14. Agile Scrum Framework & Ceremonies
+
+BAYJbnb was engineered using the Agile Scrum framework, executing across structured two-week sprint cycles that balanced rapid feature delivery with continuous integration, architectural planning, and quality assurance.
+
+### Sprint Cadence & Ceremonial Rhythm
+The project lifecycle was structured into six distinct two-week iterations, each following standard Agile ceremonies:
+* **Sprint Planning**: At the start of each iteration, the team convened synchronously to review backlog items, define sprint goals, evaluate team capacity, and commit to discrete story point allocations.
+* **Weekly Standups**: The team conducted structured standups twice per week, tracking individual progress and surfacing dependencies by answering the three core Agile questions:
+  * What tasks did I work on and complete since the last sync?
+  * What tasks am I planning to work on next?
+  * What tasks are blocked waiting on another team member or architectural decision?
+* **Sprint Wrap-Up Ceremonies & Retrospectives**: Each sprint concluded with a formal wrap-up ceremony. The team compiled sprint planning notes, aggregated standup summaries, updated sprint burndown charts, reviewed architectural decision records, and synchronized repository branches to ensure code integrity.
+
+### User Story & Acceptance Criteria Rigor
+All platform requirements and backlog items were formalized as structured user stories accompanied by explicit, testable acceptance criteria checklists:
+* **Persona-Driven User Stories**: Requirements were authored from the perspective of target personas:
+  * *Customer*: Focus on intuitive search, stay duration limits, interactive mapping, transparent pricing, and booking self-service.
+  * *Host*: Focus on property publishing, photo curation, operating schedule definitions, and availability calendar controls.
+  * *Admin*: Focus on catalog moderation, approval workflows, compliance verification, and regional analytics.
+  * *DevOps & Architecture*: Focus on automated provisioning, zero-downtime rolling deployments, network security, and infrastructure reproducibility.
+* **Granular Acceptance Criteria**: Every issue established unambiguous validation checklists governing UI routes, input boundaries (e.g., enforcing 14-day stay maximums), HTTP response codes, error-handling behaviors, and database persistence requirements before a story could be marked as complete.
+
+### Proactive Tooling & Architectural Spikes
+To mitigate technical risk and avoid implementation bottlenecks, early sprint capacity was intentionally allocated to exploratory spikes before commencing feature development:
+* **Hands-On Tooling Spikes**: Dedicated spike tickets were allocated for team members to gain practical familiarity with the project stack (React, Express, Knex.js, Material UI, and Docker), ensuring uniform development velocity across the team.
+* **Architectural Component Spikes**: Prior to writing production code, engineers drafted UML component diagrams for the Customer, Host, and Admin domains. These visual models established clean domain boundaries, mapped cross-service API contracts, and clarified database entity ownership before schema creation.
+
+---
+
+## 15. Sprint Progression, Velocity & Burndown Metrics
+
+The development of BAYJbnb followed an iterative progression, transitioning methodically from architectural scaffolding and schema design to feature development, cloud automation, and full-stack hardening.
+
+### Sprint Milestones & Velocity Progression
+* **Sprint 1 (Architecture Scaffolding & Environment Ramp-Up)**: Focus centered on foundational repository scaffolding, provisioning a shared development database, evaluating global styling frameworks, creating UML component diagrams across Customer, Host, and Admin domains, and conducting dedicated tooling spikes.
+* **Sprint 2 (Foundational UI & Collaborative Data Modeling)**: Deliverables included the public landing page, global navigation bar, centralized 404/403 web and API error handlers, cross-domain database schema modeling, and concluding initial environment spikes.
+* **Sprint 3 (Authentication & Core Feature Interfaces)**: Priorities advanced core capabilities across all domains, delivering Google SSO authentication, unified post-login registration onboarding, role-based access control middlewares, the customer vacation rental search page, the host listing creation interface with address autocomplete, and the admin analytics dashboard.
+* **Sprint 4 (Cloud Infrastructure & Full-Stack Integration)**: Milestones established production and staging cloud infrastructure alongside full-stack backend integrations. Deliverables included containerizing the staging environment with automated CI/CD deployments, defining multi-cloud Terraform Infrastructure as Code for auto-scaled production, integrating the host listing creation workflow with backend database validation, and implementing administrative approval queues.
+* **Sprint 5 (Availability Scheduling & Advanced Integrations)**: Focus shifted to implementing the host listing availability configuration engine (supporting recurring weekly default schedules and date-specific calendar overrides), full-stack integration between customer booking components and backend APIs, and initial automated test suite authoring.
+* **Sprint 6 (System Hardening, Verification & Production Readiness)**: Final sprint efforts focused on comprehensive end-to-end smoke testing, cross-checking all platform capabilities against the official project specification, executing automated regression test suites across frontend and backend, production release verification, and final documentation polish.
+
+### Burndown Tracking & Estimation Discipline
+* **Estimation Discipline**: Tasks on the project board were estimated transparently during sprint planning, enforcing strict estimation discipline without artificial adjustments or fabricated velocities.
+* **Velocity & Rollover Accounting**: Sprint burndown charts captured actual team velocity, reflecting mid-sprint scope adjustments, rollover work, and real-world dependencies to maintain accurate project forecasting.
+
+---
+
+## 16. Extreme Programming (XP) Core Values in Practice
+
+Throughout the development lifecycle, the engineering team adopted Extreme Programming (XP) practices, placing special emphasis on two core values: **Communication** and **Respect**.
+
+### Communication in Practice
+* **Multi-Channel Team Alignment**: The team maintained continuous communication across both asynchronous channels (focused discussion threads for rapid debugging and announcements) and synchronous sessions (weekly planning and retrospective video conferences with shared documentation).
+* **Collaborative Schema Reconciliation**: When independent database schemas were drafted for the Customer, Host, and Admin domains, team members conducted collaborative cross-domain pull request reviews. The team analyzed entity overlaps—such as reconciling property attributes, pricing fields, and availability schedules—collaboratively synthesizing them into a unified, normalized database model before running migrations.
+* **Early Architectural Alignment**: By authoring and reviewing UML component diagrams, deployment diagrams, and UI wireframes prior to coding, engineers established a shared mental model of system boundaries, drastically reducing rework and integration friction.
+
+### Respect in Practice
+* **Autonomous Domain Ownership**: Each engineer was entrusted with full ownership of a core functional domain (Customer, Host, Admin, and Foundation/Cloud). Team members respected individual design decisions within each domain while maintaining accountability for delivering functioning software.
+* **Interface Integrity & Non-Breaking Changes**: Engineers demonstrated mutual respect for each other's velocity by honoring shared API contracts, communicating schema adjustments in advance, and avoiding breaking modifications to shared utilities, middlewares, or database structures.
+* **Constructive Peer Feedback**: Code and design reviews focused objectively on functionality, security, and requirement adherence, fostering an environment where engineers supported each other through technical roadblocks without blame.
+
+---
+
+## 17. Architectural Decision Records (ADRs) & Engineering Governance
+
+To maintain architectural integrity and preserve institutional knowledge across the project lifecycle, the team governed major design choices through formal Architectural Decision Records (ADRs). Each record captured the business and technical context, evaluation options, decisions, rationales, and operational trade-offs:
+
+1. **Scope Simplicity — Photo-Only Media Support**: The team evaluated whether to support both video and photo uploads for rental listings as suggested in open specifications. The team formally decided to support high-resolution photo galleries exclusively, omitting video processing and streaming infrastructure. This reduced architectural complexity, minimized cloud storage overhead, and eliminated heavy video transcoding pipelines while completely satisfying property showcase requirements.
+2. **Architecture — Decoupled Single Page Application (SPA)**: The team evaluated a monolithic server-rendered architecture versus a decoupled Single Page Application. The team adopted a decoupled SPA consisting of a React frontend and an independent Express backend communicating strictly via stateless JSON REST APIs, establishing a clean separation of concerns and enabling independent horizontal scaling.
+3. **Database Layer — Knex.js SQL Query Builder**: The team evaluated full Object-Relational Mappers (ORMs) versus raw SQL and SQL query builders. The team selected Knex.js paired with raw SQL Data Definition Language (DDL) migrations. This guaranteed exact compatibility with MySQL 8.4 engine features—such as strict composite check constraints, binary image storage, and tailored composite indexes—while avoiding the performance penalties and query unpredictability of heavy ORMs.
+4. **Presentation — Material UI (MUI) Design System**: The team evaluated writing custom CSS stylesheets from scratch versus adopting an established UI component library. The team chose Material UI (MUI), leveraging accessible, responsive, pre-built components that accelerated UI development while maintaining visual consistency across Customer, Host, and Admin portals.
+5. **Security — Unified Google SSO & In-Memory RS256 Cryptographic Verification**: The team evaluated server-side session stores with database-backed tokens versus stateless cryptographic verification. The team adopted Google Cloud Identity Platform (Firebase Authentication) on the frontend paired with local RS256 asymmetric signature verification on the backend against Google's publicly rotated x509 certificates. This eliminated backend secret storage, database session queries, and cookie synchronization issues.
+6. **Cloud Compute — Serverless AWS ECS Fargate over EC2 Auto Scaling Groups**: The team evaluated traditional virtual machine Auto Scaling Groups (ASG) versus serverless containers. The team selected AWS ECS Fargate, achieving 30-second atomic rolling deployments, zero operating system maintenance, dynamic CPU target-tracking auto-scaling, and the capability to tear down compute to $0 idle cost on demand.
