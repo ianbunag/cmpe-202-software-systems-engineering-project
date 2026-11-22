@@ -47,7 +47,7 @@ The platform's technical stack was selected to prioritize operational reliabilit
 | **Compute Infrastructure** | AWS ECS Fargate, AWS EC2 | Serverless Container Compute, Linux VM | Multi-AZ auto-scaled production container tasks and single-host containerized staging compute. |
 | **Networking & Load Balancing**| AWS Application Load Balancer (ALB), VPC | ALB with Host-Based Routing, Custom VPC | Centralized ingress, TLS 1.3 termination, path/host multiplexing, and network micro-segmentation across public/private subnets. |
 | **Content Delivery & Storage**| AWS S3, AWS CloudFront, AWS ACM | S3 Standard, CloudFront CDN, Managed ACM | Static frontend asset hosting, worldwide edge caching, sub-millisecond asset delivery, and automated TLS certificate management. |
-| **Database as a Service** | AWS RDS (Relational Database Service) | MySQL 8.4 Community Edition | Managed, automated relational database hosting in private subnets with automated backups and encryption at rest. |
+| **Database as a Service** | AWS RDS (Relational Database Service) | MySQL 8.4 Community Edition | Managed relational database hosting with automated backups, storage encryption, and managed master credentials. |
 | **Secret Management** | AWS Secrets Manager | Native AWS KMS Encryption | Centralized runtime credential injection for database credentials, third-party tokens, and deployment keys. |
 | **Domain & DNS Routing** | Cloudflare DNS | Cloudflare Managed Anycast DNS | Global Anycast DNS resolution, apex and subdomain CNAME routing to CloudFront and AWS ALB endpoints. |
 | **Infrastructure as Code** | HashiCorp Terraform | Terraform v1.5+, Terraform Cloud | Declarative multi-cloud resource provisioning, remote state management, and team concurrency locking. |
@@ -264,3 +264,108 @@ API endpoints are structured hierarchically around resources, utilizing standard
 ### Operational Telemetry & Build Traceability
 * **Symmetric `/version` Health Route**: Both the frontend Single Page Application and the backend API implement a standardized `/version` route.
 * **Deployment Verification**: When queried, this route exposes the deployed Git commit SHA, build timestamp, Node runtime version, and active environment identifier (e.g., Production vs. Staging). This telemetry allows operators and automated deployment pipelines to verify that newly deployed container tasks and static assets are live and synchronized across environments.
+
+
+---
+
+## 11. Multi-Cloud Infrastructure & Network Topology
+
+BAYJbnb is deployed across a multi-cloud hosting topology that combines the core compute, storage, and networking capabilities of Amazon Web Services with specialized developer and identity services from Google Cloud Platform, Cloudflare, and GitHub.
+
+### Virtual Private Cloud (VPC) & Multi-AZ Network Topology
+All cloud compute and database assets reside within a managed AWS Virtual Private Cloud spanning multiple Availability Zones:
+* **Subnet Architecture & Micro-Segmentation**: The VPC is partitioned into dedicated subnets across distinct availability zones to ensure fault tolerance. Production compute tasks are distributed across dual availability zones to maintain high availability in the event of an infrastructure outage in a single zone. Staging compute is isolated within its own dedicated subnet, maintaining logical and network separation from production resources.
+* **Controlled Compute Ingress & Internet Gateway Routing**: Public internet web entry is governed through an Internet Gateway and a centralized Application Load Balancer, ensuring backend compute containers accept traffic strictly through load-balanced ingress.
+
+### Production Serverless Compute via AWS ECS Fargate
+Production backend APIs run on AWS Elastic Container Service (ECS) using the AWS Fargate serverless launch type:
+* **Serverless Container Execution**: Fargate abstracts away the underlying virtual machine layer, eliminating the need to provision, patch, or maintain operating system distributions, kernel versions, or container runtime daemons.
+* **Granular Fractional Right-Sizing**: Backend tasks are right-sized to fractional compute allocations (0.25 vCPU and 512 MB memory), preventing resource over-provisioning while maintaining rapid startup and low compute overhead.
+* **Dynamic Target-Tracking Auto-Scaling**: The production service utilizes AWS Application Auto Scaling configured with a target-tracking policy maintaining 70% average CPU utilization. Compute capacity scales between a high-availability baseline of 2 tasks across dual availability zones up to a maximum burst capacity of 4 tasks. Scale-out actions respond in under 60 seconds to absorb traffic spikes, while scale-in cooldowns prevent flapping during intermittent load drops.
+* **Centralized Telemetry & Log Streaming**: Container tasks stream runtime logs directly to AWS CloudWatch log groups with defined retention windows, providing centralized access to operational traces and error logs.
+
+### Staging Infrastructure & Load Balancer Ingress Multiplexing
+To support continuous integration and automated end-to-end testing without duplicating cloud expenditure, the platform implements a hybrid staging architecture:
+* **Single-Host Containerized Staging Fleet**: The staging environment operates on an efficient Linux virtual machine hosting the frontend application, backend API, and a containerized relational database via multi-container orchestration.
+* **Ingress Multiplexing on Shared Load Balancer**: Rather than provisioning a separate, dedicated load balancer for staging—which would incur continuous idle base charges—staging web and API traffic is routed through the production Application Load Balancer.
+* **Host-Based Routing Policies**: The Application Load Balancer evaluates incoming HTTP request Host headers, routing staging frontend requests to port 3000 and staging API requests to port 3001 on the private staging host. Production API traffic is directed to the Fargate container target group, while unmatched requests trigger a fixed HTTP 404 response.
+* **Zero Marginal Cost & Encrypted VPC Transit**: By terminating TLS 1.3 at the load balancer and routing traffic to the staging host across private VPC subnets, staging gains enterprise-grade HTTPS encryption, certificate management, and health checking at zero additional load balancer cost, while eliminating unencrypted origin transit across the public internet.
+
+### Static Frontend Delivery via AWS S3 & CloudFront CDN
+The production React Single Page Application is delivered via a globally distributed content delivery network:
+* **Private S3 Storage & Origin Access Control (OAC)**: Compiled frontend assets are stored in a private AWS S3 bucket configured to block all public access. The bucket policy permits read access exclusively to the AWS CloudFront content delivery network using cryptographic SigV4 Origin Access Control (OAC), ensuring that assets cannot be accessed directly via S3 web endpoints.
+* **Worldwide Edge Acceleration**: AWS CloudFront caches static HTML, JavaScript, CSS, and media assets across hundreds of global edge locations, ensuring sub-millisecond delivery latency and minimizing transit loads on the application origin.
+* **Edge CloudFront Function Rewrites**: To support build verification across edge locations, a lightweight CloudFront Function intercepts incoming requests to the telemetry route at the viewer-request stage, transparently rewriting the URI to a static build payload without triggering client-side redirects or extra roundtrips.
+* **Single Page Application Route Fallbacks**: Because client-side routing is managed dynamically by the React application, direct browser navigation to deep application paths returns HTTP 403 or 404 from raw object storage. CloudFront custom error responses intercept these status codes and return the root application HTML with an HTTP 200 status, enabling client-side routing to resolve paths seamlessly.
+
+### Global Anycast DNS Orchestration via Cloudflare
+Domain management and traffic routing are governed by Cloudflare Managed Anycast DNS:
+* **Sub-Second Global DNS Resolution**: Cloudflare resolves incoming requests across its global Anycast network, directing web traffic to the appropriate edge distribution or load balancer endpoint.
+* **Apex & Subdomain Routing**: Canonical name records map the apex platform domain to the CloudFront CDN distribution, while API and staging subdomains route directly to the AWS Application Load Balancer.
+
+### On-Demand Production Compute Teardown
+To prevent ongoing cloud compute charges during non-operational periods or between evaluation cycles, the platform implements an on-demand compute toggle within the infrastructure configuration:
+* **Instant Serverless Drain**: Toggling off the production compute flag initiates an immediate drain and termination of all running Fargate container tasks, reducing active compute costs to zero.
+* **State Preservation**: While compute tasks terminate immediately, persistent relational databases, DNS mappings, SSL certificates, load balancer listeners, and networking subnets remain preserved, enabling the entire production cluster to be re-provisioned in minutes upon command.
+
+---
+
+## 12. Zero-Trust Security, Identity & Secret Management
+
+Security is engineered into every layer of the platform through cryptographic identity validation, hypervisor-level network isolation, and centralized secret injection.
+
+### Zero-Secret Public-Key Cryptographic Verification
+Authentication avoids the traditional security liabilities of stateful session tokens and shared server secrets:
+* **Client-Side OAuth Federation**: Users authenticate via Google Cloud Identity Platform (Firebase Authentication) through federated Google SSO or email credentials. Upon authentication, Google issues a cryptographically signed JSON Web Token (JWT) directly to the client.
+* **In-Memory Asymmetric Token Validation**: When the client transmits its Bearer token to the API, the backend validates the token using RS256 asymmetric cryptographic algorithms against Google’s publicly accessible x509 certificates.
+* **Elimination of Backend Secret Sprawl**: Because token validation relies on Google's publicly published cryptographic keys, the backend requires no Firebase private API keys, HMAC session secrets, or database session lookups. Certificates are cached in memory with automatic respect for HTTP cache-control headers, achieving high-throughput local verification.
+
+### Network Micro-Segmentation & Metadata Hardening
+Communication boundaries within the VPC are strictly enforced at the hypervisor level:
+* **Load Balancer Perimeter Defense**: The Application Load Balancer security group restricts ingress to standard web ports (HTTP port 80 and HTTPS port 443), automatically redirecting all plain HTTP requests to encrypted TLS 1.3 connections.
+* **Compute Ingress Lockdown**: Security groups governing both the production Fargate tasks and the staging virtual machine strictly restrict application ingress ports (3000 and 3001) to connections originating from the load balancer’s security group. All direct incoming application traffic from the public internet is rejected.
+* **Instance Metadata Service Hardening (IMDSv2)**: The staging virtual machine enforces IMDSv2 session-oriented tokens for all metadata requests. The metadata response hop limit is strictly locked to a single network hop, ensuring that application containers running within Docker bridge networks cannot query the EC2 instance metadata service to harvest IAM role credentials.
+
+### Centralized Runtime Secret Injection
+All application credentials, database passwords, and third-party API keys are managed centrally outside of source control:
+* **Automated Password Generation**: Database master passwords and root credentials are generated randomly during initial provisioning and stored directly within AWS Secrets Manager.
+* **Dynamic Container Injection**: During container task launch, AWS ECS retrieves required secrets from Secrets Manager via IAM task execution roles and injects them directly into container process memory as environment variables. Secrets are never written to disk, baked into container images, or exposed in build logs.
+* **Third-Party Key Quotas & Referrer Hardening**: Google Maps Platform API keys are segregated between local development and production/staging environments. API keys enforce strict browser HTTP referrer restrictions and are restricted exclusively to authorized mapping and places APIs, preventing key misappropriation.
+
+### Continuous Security Auditing & Code Quality
+* **Automated Secret Scanning**: GitHub Actions pipelines integrate TruffleHog automated secret scanning on every push and pull request, scanning git commit histories to detect and block accidental credential leakage.
+* **Static Code Analysis**: Strict ESLint rules run automatically in CI workflows across both frontend and backend codebases, enforcing uniform syntax, import standards, and security hygiene.
+
+---
+
+## 13. Continuous Integration, Deployment & Infrastructure Automation
+
+The deployment lifecycle is fully automated, combining declarative Infrastructure as Code with continuous integration pipelines to guarantee deterministic, reproducible environments.
+
+### Declarative Multi-Cloud Infrastructure as Code (Terraform Cloud)
+All cloud resources across AWS, Google Cloud, Cloudflare, and GitHub are defined in declarative Terraform configurations:
+* **Remote State & Concurrency Locking**: Terraform state is hosted within Terraform Cloud, providing distributed locking to eliminate race conditions and prevent concurrent modifications from different team members.
+* **Multi-Provider Unification**: A single declarative plan orchestrates AWS compute, RDS databases, CloudFront distributions, Cloudflare DNS records, Google Identity Platform configurations, Google Maps API keys, and GitHub repository deploy keys.
+
+### CI-Isolated Artifact Sourcing & Deterministic Builds
+To prevent configuration drift caused by differences in local workstation environments:
+* **Clean-Room Frontend Compilation**: The production Single Page Application is compiled inside isolated, ephemeral Ubuntu runners in GitHub Actions on every push to the main branch. The build output is packaged and stored as an immutable CI artifact.
+* **Automated Artifact Synchronization**: During infrastructure deployment, Terraform queries the GitHub Actions API to retrieve the latest verified frontend build artifact, unpacks the distribution bundle, and synchronizes the static files to the private S3 bucket, followed by an automated CloudFront cache invalidation.
+
+### Immutable Container Publishing & GHCR Digest Pinning
+Backend services follow strict containerization standards to guarantee execution consistency:
+* **Automated Container Builds**: Pushes to the main repository trigger GitHub Actions workflows that package the backend application into a Docker container image, tagging the release with the exact Git commit SHA.
+* **Registry Publishing**: Built images are published to the GitHub Container Registry (GHCR).
+* **Dynamic Digest Pinning**: During deployment, Terraform queries the GitHub Container Registry v2 API to obtain the immutable cryptographic digest (`@sha256:...`) of the latest image manifest. The ECS Fargate task definition is updated with this specific digest, ensuring deterministic task rollouts and immediate detection of new images.
+
+### Automated Hash-Driven Database Migrations
+Production schema updates are integrated into the automated release pipeline:
+* **Cryptographic Migration Hashing**: Terraform calculates a SHA256 cryptographic hash across all JavaScript database migration files in the repository.
+* **Automated Workflow Dispatch**: When a change in the migration hash is detected, Terraform automatically dispatches a dedicated GitHub Actions migration workflow via the GitHub API.
+* **Isolated CI Migration Execution**: The GitHub Actions runner connects securely to the relational database using protected repository secrets, executes the pending Knex migrations, and logs the execution output in centralized CI audit logs. Developers never require direct production database passwords on personal laptops.
+
+### Self-Bootstrapping Staging Deployment via Ansible
+The staging environment utilizes an automated GitOps bootstrapping mechanism:
+* **Cloud-Init System Provisioning**: Upon virtual machine initialization, cloud-init scripts install core dependencies (Ansible, Docker, AWS CLI), configure system-wide SSH host keys, install deployer credentials from AWS Secrets Manager, and establish a 2GB virtual memory swapfile with kernel memory tuning to ensure reliable container execution on compact compute.
+* **Pull-Based Configuration via `ansible-pull`**: The host executes `ansible-pull` directly against the Git repository to run system bootstrapping and deployment playbooks.
+* **Continuous Staging Delivery**: Automated GitHub Actions workflows deploy updates to the staging host over SSH, pulling the latest Docker Compose declarations, refreshing environment configurations from Secrets Manager, pulling updated container images, waiting for relational database health checks to report healthy, and executing database migrations directly within the containerized stack.
