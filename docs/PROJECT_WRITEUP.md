@@ -446,3 +446,70 @@ To maintain architectural integrity and preserve institutional knowledge across 
 4. **Presentation — Material UI (MUI) Design System**: The team evaluated writing custom CSS stylesheets from scratch versus adopting an established UI component library. The team chose Material UI (MUI), leveraging accessible, responsive, pre-built components that accelerated UI development while maintaining visual consistency across Customer, Host, and Admin portals.
 5. **Security — Unified Google SSO & In-Memory RS256 Cryptographic Verification**: The team evaluated server-side session stores with database-backed tokens versus stateless cryptographic verification. The team adopted Google Cloud Identity Platform (Firebase Authentication) on the frontend paired with local RS256 asymmetric signature verification on the backend against Google's publicly rotated x509 certificates. This eliminated backend secret storage, database session queries, and cookie synchronization issues.
 6. **Cloud Compute — Serverless AWS ECS Fargate over EC2 Auto Scaling Groups**: The team evaluated traditional virtual machine Auto Scaling Groups (ASG) versus serverless containers. The team selected AWS ECS Fargate, achieving 30-second atomic rolling deployments, zero operating system maintenance, dynamic CPU target-tracking auto-scaling, and the capability to tear down compute to $0 idle cost on demand.
+
+
+---
+
+## 18. Scalability & Resource Management Trade-offs
+
+Engineering a multi-tenant cloud application requires continuous balancing between operational velocity, system availability, and cloud expenditure. The architecture of BAYJbnb reflects deliberate technical choices designed to optimize resource efficiency without compromising scalability.
+
+### Serverless Container Compute (AWS ECS Fargate) vs. Virtual Machine Clusters (EC2 ASG)
+When establishing the production compute architecture, the team evaluated traditional EC2 Auto Scaling Groups (ASG) against serverless container compute using AWS ECS Fargate:
+* **Deployment Velocity & Rollout Determinism**:
+  * *EC2 ASG*: Updating an application deployed across virtual machines requires an ASG Instance Refresh. Each newly provisioned virtual machine must allocate underlying hardware, boot the operating system, execute cloud-init startup scripts, install container runtimes, pull container images, and join the load balancer target group. This lifecycle requires 4 to 6 minutes per instance, introducing potential failure points such as transient package repository timeouts or operating system boot race conditions.
+  * *ECS Fargate*: Deploying on Fargate is atomic and predictable. Tasks launch directly onto pre-warmed container compute, downloading image layers and reaching healthy status in approximately 30 seconds. Rolling deployments replace tasks with zero downtime and minimal transition delay.
+* **Operational Overhead & OS Maintenance**:
+  * *EC2 ASG*: Demands continuous maintenance—periodically baking updated Amazon Machine Images (AMIs), patching Linux kernel vulnerabilities, managing systemd services, rotating SSH keys, and managing disk volumes.
+  * *ECS Fargate*: Offloads all infrastructure, hypervisor, and operating system maintenance to the cloud provider. The engineering team manages only the application container specification, eliminating operational toil.
+* **Resource Granularity & Economic Right-Sizing**:
+  * *EC2 ASG*: Even compact virtual machines allocate full virtual cores and memory blocks, often resulting in low baseline utilization and wasted compute capacity for microservice workloads.
+  * *ECS Fargate*: Allows granular fractional resource allocation (0.25 vCPU and 512 MB memory), aligning compute cost directly with application resource demands.
+* **Rapid Scale-Out & On-Demand Teardown**:
+  * *Rapid Responsiveness*: Target-tracking auto-scaling launches additional Fargate tasks in under a minute when average CPU crosses 70%, absorbing sudden traffic surges far faster than VM initialization.
+  * *Zero-Cost Idle Teardown*: During periods between evaluations or testing windows, engaging the production compute toggle immediately terminates all running Fargate tasks, dropping active compute spend to zero without leaving dangling root storage volumes or orphaned VM charges.
+
+### Host-Header Ingress Multiplexing vs. Dedicated Load Balancers
+To support staging and testing workflows without doubling cloud infrastructure costs:
+* **Economic Multiplexing**: Dedicated Application Load Balancers incur continuous base hourly charges regardless of traffic volume. By utilizing host-header routing rules on a single Application Load Balancer, staging web traffic and API requests are routed to the staging host alongside production traffic, providing staging with high-grade load balancing, TLS termination, and health checks at zero marginal infrastructure cost.
+* **Network Micro-Segmentation Guarantee**: While sharing a load balancer, staging and production remain isolated within the Virtual Private Cloud. Staging compute resides in a dedicated subnet governed by strict hypervisor security groups that permit ingress strictly from the load balancer security group. Direct inter-subnet traffic between staging and production compute is blocked, guaranteeing strong environment isolation.
+* **Elimination of Cleartext Internet Transit**: Earlier staging architectures terminated TLS at public edge distributions and forwarded traffic to staging hosts over plain HTTP across the open internet. Ingress multiplexing through the VPC load balancer ensures all external user connections use TLS 1.3, while traffic between the load balancer and staging compute travels entirely within private VPC IP space.
+
+---
+
+## 19. Security, Identity & State Management Trade-offs
+
+The platform prioritizes security through stateless verification, minimizing surface area, and enforcing least privilege across identity boundaries.
+
+### Stateless In-Memory Cryptographic Verification vs. Centralized Session Stores
+Managing user sessions across distributed backend microservices typically requires choosing between stateful session stores (e.g., Redis clusters or database session tables) and stateless cryptographic tokens:
+* **Scalability & Latency Elimination**: Stateful session architectures require every incoming API request to execute an external database or cache lookup to validate session state, creating an I/O bottleneck and an additional point of failure. In contrast, validating incoming Bearer JWTs locally in memory using RS256 asymmetric cryptographic algorithms requires zero network or database queries, delivering sub-millisecond authentication verification.
+* **Elimination of Shared Backend Secrets**: Traditional token architectures rely on shared symmetric HMAC secrets stored on backend servers. Compromise of a single server exposes the signing secret across the entire platform. By validating tokens against Google's publicly published x509 certificates, backend microservices store no API keys, private credentials, or signing secrets.
+* **Certificate Caching & Resilience**: The backend maintains an in-memory cache of Google's public certificates, adhering strictly to HTTP cache-control directives. This minimizes external HTTP calls to Google's key distribution endpoints while ensuring seamless token validation during external network flickers.
+
+### First-Time Onboarding & Privilege Escalation Mitigation
+Supporting federated social sign-in alongside role-based access control creates potential authorization vulnerabilities during account creation:
+* **The Vulnerability**: In public onboarding flows, unvetted user payloads could attempt to inject elevated administrative permissions during role selection.
+* **Architectural Mitigation**: The platform enforces a strict separation between public onboarding capabilities and administrative authorization. First-time visitors authenticating via Google SSO or email are guided through an onboarding interface that restricts role selection strictly to Customer or Host. The backend onboarding endpoint explicitly rejects any incoming payload attempting to claim administrative roles, ensuring that elevated system privileges can only be provisioned through direct administrative database governance.
+
+---
+
+## 20. Data Persistence & Release Reliability Trade-offs
+
+Data integrity and release determinism were critical focal points throughout the system lifecycle, influencing schema design, media persistence, and automated delivery pipelines.
+
+### CI-Isolated Database Migrations vs. Workstation Execution
+Executing database schema migrations directly from developer laptops introduces substantial operational risk:
+* **Eliminating Workstation Environment Drift**: Developers operate on diverse operating systems, local Node.js runtime versions, and local package caches. Executing migrations from developer workstations risks applying schema changes under non-deterministic conditions or accidentally deploying uncommitted local migration scripts.
+* **Least-Privilege Database Security**: Running migrations locally requires developers to maintain production database master passwords on their personal laptops, creating a credential sprawl vulnerability.
+* **Automated CI-Driven Orchestration**: In BAYJbnb, migration execution is fully isolated within GitHub Actions. Terraform calculates a cryptographic SHA256 hash across all migration files and dispatches the migration workflow upon detecting changes. Ephemeral CI runners connect securely to the database using encrypted repository secrets, execute the pending Knex migrations, and record complete execution logs in centralized CI audit trails.
+
+### Relational Binary Media Storage (`LONGBLOB`) vs. External Object Storage Pipelines
+Vacation rental platforms depend heavily on visual media. The engineering team evaluated persisting images in external object storage (e.g., AWS S3 via client-side pre-signed URLs) versus relational binary storage (`LONGBLOB`):
+* **Guaranteed Transactional Atomicity**: Storing property photos within relational binary columns ensures that property creation and photo association succeed or fail together within a single ACID transaction. If an error occurs during listing submission, the entire operation rolls back cleanly. This completely eliminates orphaned object files, broken image links, and eventual consistency races between object stores and databases.
+* **Operational Simplicity**: Relational storage eliminates the need to configure pre-signed S3 upload policies, CORS cross-bucket rules, and separate asynchronous image deletion workflows when a listing is removed. While external object storage is optimal for massive petabyte-scale media repositories, relational binary storage delivered superior transactional reliability and implementation simplicity for the platform's vacation rental workload.
+
+### Non-Destructive Soft Deletion vs. Cascading Purges
+Managing the lifecycle of deleted listings involves a classic trade-off between clean database tables and historical auditability:
+* **The Peril of Hard Deletion**: Purging a listing row from the database cascades deletions into related tables or violates foreign key constraints if historical bookings reference the property ID. Cascading hard deletions destroys historical financial records, reservation analytics, and customer trip histories.
+* **The Soft-Deletion Architecture**: The platform implements non-destructive soft deletes utilizing nullable deletion timestamps. When a listing is removed by a host or moderated by an administrator, the record is marked with a timestamp. Active search queries filter out soft-deleted records, immediately removing them from the marketplace, while customer reservation histories, historical occupancy records, and platform analytics remain completely intact with unbroken referential integrity.
