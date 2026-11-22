@@ -181,3 +181,86 @@ BAYJbnb implements a federated, role-based identity management system that balan
 ### Role-Based Access Control (RBAC) & Dynamic Routing
 * **Deterministic Workspace Routing**: Upon successful authentication and token verification, the application examines the user's role and routes them directly to their corresponding workspace (Customers to rental search, Hosts to listing management, and Admins to the moderation and analytics portal).
 * **Server-Side Authorization Enforcement**: All downstream API endpoints enforce strict role verification middleware. Customer endpoints reject unauthorized host modifications, host endpoints verify resource ownership before permitting edits, and administrative endpoints strictly mandate verified administrator credentials.
+
+
+---
+
+## 8. System Architecture & Design Patterns
+
+BAYJbnb is constructed on architectural principles that prioritize strong decoupling, predictable state synchronization, and strict defense-in-depth API protection.
+
+### Decoupled Single Page Application (SPA) Architectural Paradigm
+The system strictly enforces an architectural boundary between the user-facing web client and backend business logic services:
+* **Presentation Tier Isolation**: The frontend is packaged as an independent Single Page Application. It manages rendering, client-side routing, and interactive user state without embedded server-side template generation or server-rendered markup.
+* **Stateless API Tier**: The backend operates exclusively as a headless REST API accepting and returning structured JSON payloads. The server retains no client session memory across requests, enabling horizontal replication across multiple compute instances without requiring sticky sessions or distributed session synchronization.
+* **Protocol & Network Boundary**: All communication between the client and API traverses standard HTTPS requests. This explicit boundary guarantees that client-side concerns cannot leak into backend domain services, while enabling backend endpoints to serve alternative consumer clients (e.g., third-party integrations or future mobile clients) without modification.
+
+### Stateless UI & Deterministic Navigation Patterns
+To prevent common synchronization bugs associated with complex, long-lived client-side state stores, the frontend embraces a stateless UI paradigm:
+* **URL-Driven State Authority**: The browser URL acts as the authoritative source of truth for application views, search filters, calendar selections, and pagination parameters. Deep links fully recreate the user's operational context without relying on cached in-memory client state.
+* **Fresh Data Fetching on Navigation**: Rather than maintaining fragile client-side cache stores that risk serving stale inventory or superseded pricing, page transitions and state mutations trigger explicit server fetches. When a booking is confirmed or a listing is updated, the application navigates deterministically, refreshing the view with the latest state directly from the database.
+* **Component Encapsulation & Immutability**: Frontend presentation relies on functional components that operate as pure render functions of their incoming properties. State mutations follow immutable update patterns, eliminating side effects and simplifying component testing.
+
+### Tiered Middleware Processing Pipeline
+Every incoming HTTP request to the API passes through an ordered, multi-layered middleware pipeline before reaching domain controller logic:
+1. **Cross-Origin Resource Sharing (CORS) Enforcement**: Validates incoming request origins against an explicit whitelist of allowed domains, headers, and HTTP methods, rejecting unauthorized cross-origin requests at the network perimeter.
+2. **Payload Parsing & Normalization**: Ingests and parses incoming JSON request bodies, establishing strict payload size boundaries to prevent resource exhaustion attacks.
+3. **Bearer Token Extraction**: Inspects the HTTP Authorization header to extract the cryptographic JSON Web Token issued during client authentication.
+4. **Local Cryptographic Signature Verification**: Executes local RS256 signature verification against Google's public x509 certificates to confirm token integrity and user identity without making blocking network calls.
+5. **Role-Based Authorization Gating**: Resolves the authenticated user’s platform permissions against the database, enforcing strict role policies (e.g., verifying that Customer requests cannot invoke Host or Admin actions).
+6. **Domain Route Execution**: Dispatches validated requests to domain-specific service layers for business logic execution and relational query processing.
+7. **Centralized Error Interception**: Catches and processes unhandled exceptions, sanitizing internal error details before formatting standard client responses.
+
+---
+
+## 9. Relational Data Model & Schema Engineering
+
+The platform's relational data model is engineered in MySQL to guarantee ACID compliance, preserve referential integrity across transactional bookings, and support multi-dimensional analytics.
+
+### Core Domain Entities & Relationships
+The relational schema is partitioned into five tightly governed core tables:
+* **Users (`app_user`)**: Represents platform actors across all roles. Contains system-generated unique identifiers, the external Firebase Unique Identifier (UID) mapping, unique email address, user display name, platform role enumeration (Customer, Host, or Admin), and creation timestamps.
+* **Listings (`listing`)**: The central catalog entity representing vacation rental properties. Attributes include property title, long-form narrative description, nightly rental cost represented as an integer in US cents (preventing floating-point arithmetic errors), maximum guest accommodation capacity, host contact telephone number, optional contact email, optional mailing address, host daily operating hours, mandatory check-in and check-out arrival windows, amenities catalog, administrative approval timestamp, soft-deletion timestamp, and automated audit timestamps.
+* **Listing Photos (`listing_photo`)**: Manages image assets tied to property listings. Attributes include foreign key linkage to the parent listing, original file name, MIME type, binary image payload stored using high-capacity binary storage (`LONGBLOB`), display sequence integer for thumbnail ordering, and upload timestamps.
+* **Listing Availability Schedules (`listing_availability`)**: Governs the temporal availability of rental properties. Supports two distinct scheduling models:
+  * *Recurring Weekly Defaults*: Denoted by a day-of-week integer (0 for Sunday through 6 for Saturday) establishing normal operating booking hours.
+  * *Date-Specific Overrides*: Denoted by a specific calendar date override, allowing hosts to open unlisted dates or block out reserved intervals.
+  * Attributes capture parent listing linkage, schedule type, date or day indicators, start time, end time, and an availability boolean indicating whether the interval is bookable or blocked.
+* **Bookings (`booking`)**: Represents confirmed guest reservations. Contains a unique reservation identifier, foreign key references to the rented listing and customer user, scheduled check-in and check-out calendar dates, guest count, total calculated stay cost in cents, reservation status (e.g., confirmed or cancelled), and cancellation audit timestamps.
+
+### Schema Migration Strategy & DDL Control
+Database evolution is managed through programmatic Knex migration scripts governed by a dual-approach engineering philosophy:
+* **Raw SQL Data Definition Language (DDL) for Migrations**: Schema creation, table alterations, constraints, and indexes are defined using raw SQL statements within migration runners rather than query builder abstraction layers. This guarantees exact compatibility with MySQL 8.4 engine features—including precise composite `CHECK` constraints, customized multi-column indexes, binary storage specifications, and exact foreign key referential actions—without fighting framework limitations.
+* **Fluent Object Chaining for Data Seeding**: Conversely, mock data seeding scripts utilize fluent JavaScript object notation to insert initial administrative accounts, realistic property portfolios, availability schedules, and historical bookings. This programmatic approach simplifies bulk insertion, timestamp calculations, and relational foreign key resolution without fragile SQL string formatting.
+
+### Referential Integrity & Soft-Delete Architecture
+* **Relational Foreign Key Constraints**: All child records maintain strict foreign key relationships to parent entities. Dependent entities that have no independent lifecycle outside of a listing (such as photos and availability schedules) are configured with cascading deletion rules, ensuring clean data hygiene.
+* **Non-Destructive Soft Deletes**: Listings utilize a nullable soft-deletion timestamp attribute. When a host removes a listing or an administrator moderates non-compliant inventory, the system records a deletion timestamp rather than purging the relational row. Public search queries filter out soft-deleted records, while existing customer reservations, historical occupancy analytics, and financial reporting remain completely intact with valid foreign key referential integrity.
+
+---
+
+## 10. RESTful API Design & Communication Protocols
+
+Communication between client applications and backend microservices follows strict RESTful conventions, standardized data structures, and operational telemetry.
+
+### HTTP Verb Semantics & Endpoint Conventions
+API endpoints are structured hierarchically around resources, utilizing standard HTTP verbs to convey operational intent:
+* **`GET` (Safe & Idempotent Retrieval)**: Fetches single or collection resources without modifying server state. Utilized for searching listings, viewing property profiles, retrieving host portfolios, and loading administrative analytics.
+* **`POST` (Resource Creation)**: Creates new entities within domain collections. Utilized for user profile onboarding, listing creation, photo uploads, and booking confirmations.
+* **`PUT` (Complete Resource Replacement)**: Replaces an entire entity definition with the supplied payload, enforcing complete field validation.
+* **`PATCH` (Partial Resource Modification)**: Updates specific attributes of an existing resource without altering unspecified fields, used for editing listing details and updating availability windows.
+* **`DELETE` (Resource De-Indexing & Soft Removal)**: De-indexes resources from active collections by engaging the soft-deletion workflow.
+
+### Standardized Response Envelopes & Centralized Error Handling
+* **Uniform Payload Structure**: API responses return a consistent JSON response envelope containing response status, requested data payloads, and contextual metadata, establishing predictable consumption patterns across the frontend application.
+* **Centralized Exception Handling**: Uncaught application exceptions, database constraint violations, and validation rejections are intercepted by global error-handling middleware. The middleware maps internal exceptions to standardized RFC HTTP status codes:
+  * `400 Bad Request`: Payload validation failures, invalid date formats, or exceeding stay duration rules.
+  * `401 Unauthorized`: Missing, expired, or cryptographically invalid Bearer tokens.
+  * `403 Forbidden`: Authenticated users attempting actions beyond their authorized role.
+  * `404 Not Found`: Querying non-existent listings, users, or bookings.
+  * `409 Conflict`: Concurrency collisions, such as attempting to book dates that have already been reserved.
+  * `500 Internal Server Error`: Unhandled server-side faults. In production environments, stack traces and database details are sanitized to prevent internal implementation leakage.
+
+### Operational Telemetry & Build Traceability
+* **Symmetric `/version` Health Route**: Both the frontend Single Page Application and the backend API implement a standardized `/version` route.
+* **Deployment Verification**: When queried, this route exposes the deployed Git commit SHA, build timestamp, Node runtime version, and active environment identifier (e.g., Production vs. Staging). This telemetry allows operators and automated deployment pipelines to verify that newly deployed container tasks and static assets are live and synchronized across environments.
