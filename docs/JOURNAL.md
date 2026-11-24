@@ -37,6 +37,15 @@ This document records Team BAYJ's Scrum activities across each sprint, including
 
 ## Sprint #1 (09/14-09/27)
 
+[Sprint Board](https://github.com/users/ianbunag/projects/4/views/2)
+
+<details>
+<summary>View Sprint #1 Burndown Chart</summary>
+
+![Sprint 1 Burndown Chart](burndown-charts/sprint-1.png)
+
+</details>
+
 ### Sprint Planning
 
 For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 tasks focused on laying foundational architecture and ramping up on the project tech stack. Our initial priorities involve scaffolding the project repository and application framework, provisioning a shared development database, and defining a global styling strategy. In parallel, team members are creating high-level UML component diagrams for the Customer, Admin, and Host domains to align on architecture before implementation begins, while conducting dedicated tooling spikes to gain familiarity with the required development environment and libraries.
@@ -56,6 +65,15 @@ For Sprint 1 (09/14–09/27), the team committed to 47 story points across 11 ta
 - **John**: Started configuring the group AWS account, team access permissions, and the shared database. Next steps are continuing database setup and provisioning the frontend and backend services. No blockers.
 
 ## Sprint #2 (09/28-10/11)
+
+[Sprint Board](https://github.com/users/ianbunag/projects/4/views/3)
+
+<details>
+<summary>View Sprint #2 Burndown Chart</summary>
+
+![Sprint 2 Burndown Chart](burndown-charts/sprint-2.png)
+
+</details>
 
 ### Sprint Planning
 
@@ -77,6 +95,15 @@ For Sprint 2 (09/28–10/11), the team committed to 20 newly pulled story points
 
 ## Sprint #3 (10/12-10/25)
 
+[Sprint Board](https://github.com/users/ianbunag/projects/4/views/4)
+
+<details>
+<summary>View Sprint #3 Burndown Chart</summary>
+
+![Sprint 3 Burndown Chart](burndown-charts/sprint-3.png)
+
+</details>
+
 ### Sprint Planning
 
 For Sprint 3 (10/12–10/25), the team committed to 51 story points focused on core feature development across the Authentication, Customer, Host, and Admin domains. Priorities for this sprint include implementing user authentication via Google SSO, a unified post-login registration screen, and role-based access control middlewares. In parallel, customer feature efforts focus on building the rentals search page and listing details view, host efforts center on finalizing the host database schema and implementing the listing creation page, and admin efforts focus on delivering the admin analytics dashboard and approvals queue.
@@ -96,6 +123,15 @@ For Sprint 3 (10/12–10/25), the team committed to 51 story points focused on c
 - **John**: Focused on other projects this week and will work on infrastructure tickets next sprint. No blockers.
 
 ## Sprint #4 (10/26-11/08)
+
+[Sprint Board](https://github.com/users/ianbunag/projects/4/views/5)
+
+<details>
+<summary>View Sprint #4 Burndown Chart</summary>
+
+![Sprint 4 Burndown Chart](burndown-charts/sprint-4.png)
+
+</details>
 
 ### Sprint Planning
 
@@ -117,13 +153,43 @@ For Sprint 4 (10/26–11/08), the team committed to 51 story points focused on d
 
 ## Sprint #5 (11/09-11/22)
 
+[Sprint Board](https://github.com/users/ianbunag/projects/4/views/6)
+
+<details>
+<summary>View Sprint #5 Burndown Chart</summary>
+
+![Sprint 5 Burndown Chart](burndown-charts/sprint-5.png)
+
+</details>
+
 ### Sprint Planning
+
+For Sprint 5 (11/09–11/22), the team committed to 47 story points across 10 tasks focused on completing core domain features, expanding customer booking and review capabilities, integrating interactive maps, and finalizing architectural documentation. Several feature commitments were carried over from Sprint 4: Alex continues refining the Admin Approvals Queue after initial testing surfaced issues requiring correction; Bryce continues work on the Customer Listing Details Page; and Yinlong carries forward host listing workflows to conclude full-stack integration for the Create Listing page before advancing the Edit Listing page. Newly pulled tasks center on rounding out the end-to-end user experience: Bryce pulled in the Customer Bookings page to allow guests to manage and cancel reservations, along with the Add Review functionality for completed stays. To assist Bryce and accelerate customer flow completion, John took ownership of integrating Google Maps address search autocomplete and dynamic pin rendering across both the rentals search results and listing details views. In parallel, John pulled in foundational and delivery tasks, including pruning boilerplate example endpoints, generating remaining UML deployment architecture diagrams with auto-scaling policies, drafting completed page wireframes, and orchestrating sprint ceremonies. Across planning discussions, the team aligned on targeting feature completion by the first week of Sprint 6, preserving the final sprint week for end-to-end integration testing, polish, and demo preparation.
 
 ### Daily Scrum #1
 
+- **Bryce**: Completed the Implement Listing Details Page ticket. Next steps are beginning implementation on the Implement Customer Bookings Page ticket. No blockers.
+- **Alex**: Continued work on the Implement Admin Approvals Queue ticket, focusing on fixing issues identified during initial testing. Next steps are finishing remaining test cases and finalizing the queue UI. No blockers.
+- **Yinlong**: Spent time on external work commitments and other projects. Next steps are focusing on the Host Dashboard and completing the implementation before class tomorrow. No blockers.
+- **John**: Integrated Google Maps address autocomplete and dynamic map rendering into the customer rentals page, removed boilerplate example code across frontend and backend, and added the deployment diagram to the documentation. Next steps are adding remaining wireframes into documentation and integrating Google Maps into the rental details page after its pull request is merged to main. No blockers.
+
 ### Daily Scrum #2
 
+- **Bryce**: Focused on other project commitments this week. Next steps are continuing implementation on the Implement Customer Bookings Page and Implement Add Review Functionality tickets next sprint. No blockers.
+- **Alex**: Continued working on the Implement Admin Approvals Queue ticket. Next steps are wrapping up remaining implementation and testing during Sprint 6. No blockers.
+- **Yinlong**: Completed the Host Listing Details Page, Edit Listing Page, and Delete Listing API. Next steps are picking up the Host Dashboard and Analytics ticket in Sprint 6. No blockers.
+- **John**: Added wireframes into the documentation and integrated Google Maps into the rental details page. Next steps are expanding documentation to include at least two wireframes per feature. No blockers.
+
 ## Sprint #6 (11/23-12/06)
+
+[Sprint Board](https://github.com/users/ianbunag/projects/4/views/7)
+
+<details>
+<summary>View Sprint #6 Burndown Chart</summary>
+
+![Sprint 6 Burndown Chart](burndown-charts/sprint-6.png)
+
+</details>
 
 ### Sprint Planning
 
