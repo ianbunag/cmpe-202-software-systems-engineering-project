@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
-    buildAnalyticsPath, describeScope, formatCancellations, formatDateRange,
-    isZipFilterValue, sortListings, zipFilterError,
+    DEFAULT_SORT, buildAnalyticsPath, describeScope, formatCancellations, formatDateRange,
+    formatLastActivity, isZipFilterValue, sortListings, zipFilterError,
 } from '../src/pages/admin/analytics.js';
 
 function listing(overrides = {}) {
@@ -54,6 +54,23 @@ test('cancellation sort ranks by count, then rate, then listings with no stays l
     ];
     assert.deepEqual(sortListings(rows, 'cancellations', 'desc').map((row) => row.listing_id), [4, 3, 2, 5, 1]);
     assert.deepEqual(sortListings(rows, 'cancellations', 'asc').map((row) => row.listing_id), [1, 5, 2, 3, 4]);
+});
+
+test('last activity sorts newest first by default and ties fall back to name', () => {
+    const rows = [
+        listing({listing_id: 1, name: 'Old', last_activity: '2026-11-18T16:54:53.000Z'}),
+        listing({listing_id: 2, name: 'Newest', last_activity: '2026-11-24T19:57:37.000Z'}),
+        listing({listing_id: 3, name: 'Middle', last_activity: '2026-11-24T19:54:25.000Z'}),
+        listing({listing_id: 4, name: 'Also old', last_activity: '2026-11-18T16:54:53.000Z'}),
+    ];
+    assert.deepEqual(DEFAULT_SORT, {key: 'last_activity', direction: 'desc'});
+    assert.deepEqual(sortListings(rows, DEFAULT_SORT.key, DEFAULT_SORT.direction).map((row) => row.listing_id), [2, 3, 4, 1]);
+    assert.deepEqual(sortListings(rows, 'last_activity', 'asc').map((row) => row.listing_id), [4, 1, 3, 2]);
+});
+
+test('formats last activity in the given time zone', () => {
+    assert.equal(formatLastActivity('2026-11-24T19:57:37.000Z', 'America/Los_Angeles'), 'Nov 24, 2026, 11:57 AM');
+    assert.equal(formatLastActivity('2026-11-24T19:57:37.000Z', 'UTC'), 'Nov 24, 2026, 7:57 PM');
 });
 
 test('ties fall back to name then listing id', () => {

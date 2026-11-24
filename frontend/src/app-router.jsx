@@ -16,6 +16,7 @@ import HostForbiddenPage from './pages/listings/forbidden.jsx';
 import RentalsPage from './pages/rentals/index.jsx';
 import RentalDetailsPage from './pages/rentals/details.jsx';
 import AdminDashboardPage from './pages/admin/index.jsx';
+import ApprovalsPage from './pages/approvals/index.jsx';
 
 export default function AppRouter() {
     return (
@@ -111,10 +112,7 @@ export default function AppRouter() {
                         path="/approvals"
                         element={
                             <GuardedPage allowedRoles={['admin']}>
-                                <PlaceholderPage
-                                    heading="Listing Approvals"
-                                    message="Review and approve pending listings."
-                                />
+                                <ApprovalsPage/>
                             </GuardedPage>
                         }
                     />

@@ -127,6 +127,8 @@ export function buildAnalytics({today, days, zipCode = null, hostId = null, list
         host_name: listing.host_name,
         zip_code: listing.zip_code,
         status: listingStatus(listing),
+        // updated_at changes on every approve, reject, delete, or edit, so it marks the last action.
+        last_activity: listing.updated_at,
         occupied_nights: 0,
         reserved_nights: 0,
         stays: 0,

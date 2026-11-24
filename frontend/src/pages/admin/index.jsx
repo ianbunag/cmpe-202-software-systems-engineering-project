@@ -25,11 +25,13 @@ import useTitle from '../../hooks/use-title.js';
 import {apiFetch} from '../../services/api.js';
 import {
     DEFAULT_PERIOD,
+    DEFAULT_SORT,
     PERIOD_OPTIONS,
     buildAnalyticsPath,
     describeScope,
     formatCancellations,
     formatDateRange,
+    formatLastActivity,
     isZipFilterValue,
     sortListings,
     zipFilterError,
@@ -45,6 +47,7 @@ const COLUMNS = [
     {key: 'host_name', label: 'Host'},
     {key: 'zip_code', label: 'ZIP'},
     {key: 'status', label: 'Status'},
+    {key: 'last_activity', label: 'Last activity'},
     {key: 'occupied_nights', label: 'Occupied nights', numeric: true},
     {key: 'reserved_nights', label: 'Reserved nights', numeric: true},
     {key: 'cancellations', label: 'Stay cancellations', numeric: true},
@@ -59,7 +62,7 @@ export default function AdminDashboardPage() {
     const [appliedZip, setAppliedZip] = useState('');
     const [hostId, setHostId] = useState('');
     const [attempt, setAttempt] = useState(0);
-    const [sort, setSort] = useState({key: 'cancellations', direction: 'desc'});
+    const [sort, setSort] = useState(DEFAULT_SORT);
     const [result, setResult] = useState({requestKey: null, data: null, error: ''});
 
     const path = buildAnalyticsPath({days, zipCode: appliedZip, hostId});
@@ -302,6 +305,7 @@ function ListingRow({row}) {
             <TableCell>
                 <Chip size="small" variant="outlined" label={row.status} color={STATUS_COLORS[row.status]}/>
             </TableCell>
+            <TableCell sx={{whiteSpace: 'nowrap'}}>{formatLastActivity(row.last_activity)}</TableCell>
             <TableCell align="right">{row.occupied_nights.toLocaleString()}</TableCell>
             <TableCell align="right">{row.reserved_nights.toLocaleString()}</TableCell>
             <TableCell align="right" sx={{whiteSpace: 'nowrap'}}>
