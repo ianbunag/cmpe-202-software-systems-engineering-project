@@ -67,6 +67,7 @@ router.get('/analytics', async (req, res, next) => {
             knex.raw('LEFT(listing.zip_code, 5) AS zip_code'),
             'listing.approved_on',
             'listing.deleted_on',
+            'listing.updated_at',
           )
           .orderBy(['listing.name', 'listing.listing_id']),
         { zipCode, hostId },

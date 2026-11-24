@@ -24,11 +24,13 @@ export function buildAnalyticsPath({days = DEFAULT_PERIOD, zipCode = '', hostId 
 const TEXT_KEYS = ['name', 'host_name', 'zip_code', 'status'];
 const NUMBER_KEYS = ['occupied_nights', 'reserved_nights'];
 
-export const SORT_KEYS = [...TEXT_KEYS, ...NUMBER_KEYS, 'cancellations'];
+export const SORT_KEYS = [...TEXT_KEYS, ...NUMBER_KEYS, 'last_activity', 'cancellations'];
+export const DEFAULT_SORT = {key: 'last_activity', direction: 'desc'};
 
 function compareByKey(a, b, key) {
     if (TEXT_KEYS.includes(key)) return a[key].localeCompare(b[key]);
     if (NUMBER_KEYS.includes(key)) return a[key] - b[key];
+    if (key === 'last_activity') return Date.parse(a.last_activity) - Date.parse(b.last_activity);
     if (key === 'cancellations') {
         // Count first, then rate; listings without any stays rank lowest.
         return (a.stay_cancellations - b.stay_cancellations)
@@ -59,6 +61,13 @@ export function formatCancellations({stays, stay_cancellations: cancellations, c
 // Dates arrive as YYYY-MM-DD strings; format them in UTC so the browser's time zone cannot shift them.
 function formatDate(date, options) {
     return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {...options, timeZone: 'UTC'});
+}
+
+// last_activity is a full timestamp, so it is shown in the viewer's own time zone.
+export function formatLastActivity(timestamp, timeZone) {
+    return new Date(timestamp).toLocaleString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone,
+    });
 }
 
 export function formatDateRange({start, end}) {

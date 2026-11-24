@@ -147,10 +147,11 @@ test('listing status prefers removed, then pending, then approved', () => {
 
 function sampleListings() {
     const approved = new Date('2026-09-01T00:00:00Z');
+    const removed = new Date('2026-10-20T00:00:00Z');
     return [
-        {listing_id: 1, name: 'Mountain cabin', host_id: 7, host_name: 'Dana Lee', zip_code: '95112', approved_on: approved, deleted_on: null},
-        {listing_id: 2, name: 'Garden studio', host_id: 7, host_name: 'Dana Lee', zip_code: '95112', approved_on: null, deleted_on: null},
-        {listing_id: 3, name: 'Lakeside condo', host_id: 8, host_name: 'Sam Ortiz', zip_code: '95125', approved_on: approved, deleted_on: new Date('2026-10-20T00:00:00Z')},
+        {listing_id: 1, name: 'Mountain cabin', host_id: 7, host_name: 'Dana Lee', zip_code: '95112', approved_on: approved, deleted_on: null, updated_at: approved},
+        {listing_id: 2, name: 'Garden studio', host_id: 7, host_name: 'Dana Lee', zip_code: '95112', approved_on: null, deleted_on: null, updated_at: new Date('2026-08-15T00:00:00Z')},
+        {listing_id: 3, name: 'Lakeside condo', host_id: 8, host_name: 'Sam Ortiz', zip_code: '95125', approved_on: approved, deleted_on: removed, updated_at: removed},
     ];
 }
 
@@ -199,6 +200,11 @@ test('builds listing rows, counts, totals, and echoes the filters', () => {
 
     assert.equal(condo.status, 'removed');
     assert.deepEqual([condo.occupied_nights, condo.reserved_nights], [3, 0]);
+
+    assert.deepEqual(
+        result.listings.map((row) => row.last_activity),
+        sampleListings().map((listing) => listing.updated_at),
+    );
 
     assert.equal(result.nights.occupied, cabin.occupied_nights + 3);
     assert.equal(result.nights.reserved, 3);
