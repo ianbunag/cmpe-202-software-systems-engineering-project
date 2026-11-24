@@ -130,6 +130,11 @@ For Sprint 5 (11/09–11/22), the team committed to 47 story points across 10 ta
 
 ### Daily Scrum #2
 
+- **Bryce**: Focused on other project commitments this week. Next steps are continuing implementation on the Implement Customer Bookings Page and Implement Add Review Functionality tickets next sprint. No blockers.
+- **Alex**: Continued working on the Implement Admin Approvals Queue ticket. Next steps are wrapping up remaining implementation and testing during Sprint 6. No blockers.
+- **Yinlong**: Completed the Host Listing Details Page, Edit Listing Page, and Delete Listing API. Next steps are picking up the Host Dashboard and Analytics ticket in Sprint 6. No blockers.
+- **John**: Added wireframes into the documentation and integrated Google Maps into the rental details page. Next steps are expanding documentation to include at least two wireframes per feature. No blockers.
+
 ## Sprint #6 (11/23-12/06)
 
 ### Sprint Planning
