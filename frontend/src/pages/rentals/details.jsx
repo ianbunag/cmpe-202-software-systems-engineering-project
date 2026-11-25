@@ -1,10 +1,15 @@
 import {useEffect, useState} from 'react';
-import {Link, useParams, useSearchParams} from 'react-router';
+import {Link, useNavigate, useParams, useSearchParams} from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Container from '@mui/material/Container';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
 import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
@@ -12,6 +17,7 @@ import Typography from '@mui/material/Typography';
 import {CircularProgressBar} from '../../components/loading-wrapper.jsx';
 import NotFoundPage from '../../components/not-found-page.jsx';
 import useTitle from '../../hooks/use-title.js';
+import {BOOKINGS_PATH, bookFailureMessage, toBookingRequest} from '../bookings/bookings.js';
 import {apiFetch} from '../../services/api.js';
 import RentalPhotos from './rental-photos.jsx';
 import RentalsMap, {getValidCoordinates} from './rentals-map.jsx';
@@ -109,7 +115,7 @@ export function RentalDetails({rental, stay, photoActions = null, sidebar = null
 }
 
 function BookingPanel({rental, stay}) {
-    const [bookClicked, setBookClicked] = useState(false);
+    const [confirming, setConfirming] = useState(false);
 
     return (
         <Paper component="section" aria-label="Booking" elevation={0} sx={{p: 3, borderRadius: 3, border: 1, borderColor: 'divider'}}>
@@ -128,12 +134,47 @@ function BookingPanel({rental, stay}) {
                         </>
                     )}
                 </Box>
-                <BookingAction rental={rental} stay={stay} onBook={() => setBookClicked(true)}/>
-                {bookClicked && (
-                    <Alert severity="info" role="status">Online booking isn't available yet. Nothing has been reserved.</Alert>
-                )}
+                <BookingAction rental={rental} stay={stay} onBook={() => setConfirming(true)}/>
             </Stack>
+            {confirming && <BookStayDialog rental={rental} stay={stay} onClose={() => setConfirming(false)}/>}
         </Paper>
+    );
+}
+
+function BookStayDialog({rental, stay, onClose}) {
+    const navigate = useNavigate();
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState(null);
+
+    const confirm = async () => {
+        setPending(true);
+        setError(null);
+        const outcome = await requestBooking(rental.id, stay);
+        if (outcome.booking) {
+            return navigate('/bookings', {state: {notice: `Your stay at ${rental.name} is booked.`}});
+        }
+        setPending(false);
+        setError(outcome.error);
+    };
+
+    return (
+        <Dialog open onClose={pending ? undefined : onClose} aria-labelledby="book-stay-title">
+            <DialogTitle id="book-stay-title">Confirm your booking</DialogTitle>
+            <DialogContent>
+                <DialogContentText>
+                    {rental.name}, {formatStayDate(stay.checkInDate)} – {formatStayDate(stay.checkOutDate)} ·{' '}
+                    {stay.guests} {stay.guests === 1 ? 'guest' : 'guests'} · Total {formatCents(rental.totalCostCents)}.
+                    No payment is taken online.
+                </DialogContentText>
+                {error && <Alert severity="error" sx={{mt: 2}}>{error}</Alert>}
+            </DialogContent>
+            <DialogActions>
+                <Button onClick={onClose} disabled={pending} sx={{textTransform: 'none', fontWeight: 700}}>Go back</Button>
+                <Button onClick={confirm} disabled={pending} variant="contained" sx={{textTransform: 'none', fontWeight: 700}}>
+                    {pending ? 'Booking…' : 'Confirm booking'}
+                </Button>
+            </DialogActions>
+        </Dialog>
     );
 }
 
@@ -182,5 +223,20 @@ async function fetchRental(path) {
         return {rental: body.rental, stay: body.stay};
     } catch {
         return {error: 'This rental could not be loaded. Check your connection and try again.'};
+    }
+}
+
+async function requestBooking(rentalId, stay) {
+    try {
+        const response = await apiFetch(BOOKINGS_PATH, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(toBookingRequest(rentalId, stay)),
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body?.success) return {error: bookFailureMessage(response.status, body)};
+        return {booking: body.booking};
+    } catch {
+        return {error: 'The booking could not be created. Check your connection and try again.'};
     }
 }
