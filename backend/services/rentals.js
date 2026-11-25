@@ -143,14 +143,14 @@ export function datesOfStay(checkInDate, nights) {
     return Array.from({length: nights}, (_, night) => formatDate(start + night * DAY_MS));
 }
 
-function visibleListings(database) {
+export function visibleListings(database) {
     return database('listing')
         .select(LISTING_COLUMNS)
         .whereNotNull('approved_on')
         .whereNull('deleted_on');
 }
 
-function findSchedules(database, listingIds, stayDates) {
+export function findSchedules(database, listingIds, stayDates) {
     return database('listing_availability')
         .select(
             'listing_id', 'schedule_type', 'day_of_week', 'start_time', 'end_time', 'is_available',
@@ -162,7 +162,7 @@ function findSchedules(database, listingIds, stayDates) {
             .orWhereBetween('availability_date', [stayDates[0], stayDates.at(-1)]));
 }
 
-function findBookingConflicts(database, listingIds, {checkInDate, checkOutDate}) {
+export function findBookingConflicts(database, listingIds, {checkInDate, checkOutDate}) {
     return database('booking')
         .distinct('listing_id')
         .whereIn('listing_id', listingIds)

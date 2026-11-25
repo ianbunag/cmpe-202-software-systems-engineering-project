@@ -15,6 +15,7 @@ import EditListingPage from './pages/listings/edit.jsx';
 import HostForbiddenPage from './pages/listings/forbidden.jsx';
 import RentalsPage from './pages/rentals/index.jsx';
 import RentalDetailsPage from './pages/rentals/details.jsx';
+import BookingsPage from './pages/bookings/index.jsx';
 import AdminDashboardPage from './pages/admin/index.jsx';
 import ApprovalsPage from './pages/approvals/index.jsx';
 
@@ -47,10 +48,7 @@ export default function AppRouter() {
                         path="/bookings"
                         element={
                             <GuardedPage allowedRoles={['customer']}>
-                                <PlaceholderPage
-                                    heading="My Bookings"
-                                    message="View and manage your reservations."
-                                />
+                                <BookingsPage/>
                             </GuardedPage>
                         }
                     />
