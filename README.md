@@ -55,8 +55,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) and [INFRASTRUCTURE.md](INFRASTRUCTURE.
 - [Wireframes & Features](docs/WIREFRAMES_AND_FEATURES.md)
 - [XP Core Values (Simplicity & Respect)](docs/JOURNAL.md#xp-core-values-simplicity--respect)
 - [Completed Tasks](https://github.com/users/ianbunag/projects/4/views/8)
-- [Current Sprint](https://github.com/users/ianbunag/projects/4/views/9)
-- [Backlog](https://github.com/users/ianbunag/projects/4/views/1)
 - Sprint #1 (09/14-09/27)
   - [Journal](docs/JOURNAL.md#sprint-1-0914-0927)
   - [Sprint board](https://github.com/users/ianbunag/projects/4/views/2)
