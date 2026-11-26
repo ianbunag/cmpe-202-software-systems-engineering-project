@@ -31,6 +31,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) and [INFRASTRUCTURE.md](INFRASTRUCTURE.
 - [Design Decisions](docs/DESIGN_DECISIONS.md)
 - [Diagrams](docs/DIAGRAMS.md)
 - [Wireframes & Features](docs/WIREFRAMES_AND_FEATURES.md)
+- [XP Core Values (Simplicity & Respect)](docs/JOURNAL.md#xp-core-values-simplicity--respect)
 - [Completed Tasks](https://github.com/users/ianbunag/projects/4/views/8)
 - [Current Sprint](https://github.com/users/ianbunag/projects/4/views/9)
 - [Backlog](https://github.com/users/ianbunag/projects/4/views/1)
