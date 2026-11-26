@@ -10,7 +10,7 @@ This document records Team BAYJ's Scrum activities across each sprint, including
   - Bryce (Customer): [BryTak1](https://github.com/BryTak1)
   - Alex (Admin): [nonsense-factory](https://github.com/nonsense-factory)
   - Yinlong / Eric (Host): [mylcd](https://github.com/mylcd)
-  - John Ian Jose Buñag (Foundation / Cloud): [ianbunag](https://github.com/ianbunag)
+  - John (Foundation / Cloud): [ianbunag](https://github.com/ianbunag)
 
 ### Agile Workflow & Project Management
 - **AI Usage**: Approved across the entire lifecycle for creating tickets, summarizing weekly meetings, and application development.
