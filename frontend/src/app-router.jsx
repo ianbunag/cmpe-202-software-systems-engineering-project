@@ -18,6 +18,7 @@ import RentalDetailsPage from './pages/rentals/details.jsx';
 import BookingsPage from './pages/bookings/index.jsx';
 import AdminDashboardPage from './pages/admin/index.jsx';
 import ApprovalsPage from './pages/approvals/index.jsx';
+import ManagementPage from './pages/management/index.jsx';
 
 export default function AppRouter() {
     return (
@@ -118,10 +119,7 @@ export default function AppRouter() {
                         path="/management"
                         element={
                             <GuardedPage allowedRoles={['admin']}>
-                                <PlaceholderPage
-                                    heading="Listing Management"
-                                    message="Audit and moderate platform listings."
-                                />
+                                <ManagementPage/>
                             </GuardedPage>
                         }
                     />
