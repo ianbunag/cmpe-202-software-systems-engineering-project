@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
     REMOVE_ERROR,
+    countByStatus,
+    filterListings,
     formatAddress,
     formatContact,
     formatGuests,
+    formatHost,
     formatHours,
     formatNightlyCost,
+    formatStayHours,
     formatTimestamp,
     interpretRemoveResponse,
     listingStatus,
@@ -42,15 +46,36 @@ test('formatting helpers render listing fields cleanly', () => {
     );
     assert.equal(formatContact({phone_number: '555-0100', email: null}), '555-0100');
     assert.equal(formatContact({phone_number: '555-0100', email: 'a@b.com'}), '555-0100 · a@b.com');
+    assert.equal(formatHost({name: 'Dana Lee', email: 'dana@example.com'}), 'Dana Lee (dana@example.com)');
+    assert.equal(formatHost({name: 'Dana Lee', email: null}), 'Dana Lee');
+    assert.equal(formatHost({name: null, email: 'dana@example.com'}), 'dana@example.com');
+    assert.equal(formatHost(null), 'Unknown host');
     assert.equal(formatNightlyCost(15000), '$150 / night');
     assert.equal(formatGuests(1), '1 guest');
     assert.equal(formatGuests(4), '4 guests');
+    assert.equal(formatStayHours({check_in_time: '15:00:00', check_out_time: '11:00:00'}), 'In 3:00 PM · Out 11:00 AM');
     assert.equal(
         formatHours({check_in_time: '15:00:00', check_out_time: '11:00:00', operating_hours_start: null, operating_hours_end: null}),
         'Check-in 3:00 PM · Check-out 11:00 AM',
     );
     assert.equal(formatTimestamp(null), '—');
     assert.equal(formatTimestamp('2026-11-01T12:00:00Z', 'UTC'), 'Nov 1, 2026');
+});
+
+test('countByStatus and filterListings summarize and filter by status and search query', () => {
+    const listings = [
+        {listing_id: '1', name: 'Sunny Loft', city: 'San Jose', state: 'CA', zip_code: '95112', status: 'approved', host: {name: 'Dana Lee', email: 'dana@example.com'}},
+        {listing_id: '2', name: 'Mountain Cabin', city: 'Tahoe', state: 'CA', zip_code: '96150', status: 'pending', host: {name: 'Alex Kim', email: 'alex@example.com'}},
+        {listing_id: '3', name: 'Bay Studio', city: 'Oakland', state: 'CA', zip_code: '94607', status: 'removed', host: {name: 'Sam Patel', email: 'sam@example.com'}},
+        {listing_id: '4', name: 'Garden Suite', city: 'San Jose', state: 'CA', zip_code: '95113', status: 'approved', host: {name: 'Dana Lee', email: 'dana@example.com'}},
+    ];
+
+    assert.deepEqual(countByStatus(listings), {all: 4, approved: 2, pending: 1, removed: 1});
+    assert.equal(filterListings(listings).length, 4);
+    assert.deepEqual(filterListings(listings, {status: 'pending'}).map((l) => l.listing_id), ['2']);
+    assert.deepEqual(filterListings(listings, {query: 'san jose'}).map((l) => l.listing_id), ['1', '4']);
+    assert.deepEqual(filterListings(listings, {status: 'approved', query: 'suite'}).map((l) => l.listing_id), ['4']);
+    assert.deepEqual(filterListings(listings, {query: 'sam@example.com'}).map((l) => l.listing_id), ['3']);
 });
 
 test('managementSummary counts total and per-status listings', () => {
@@ -66,10 +91,11 @@ test('managementSummary counts total and per-status listings', () => {
     );
 });
 
-test('interpretRemoveResponse handles success, 409, 404, and server errors', () => {
+test('interpretRemoveResponse handles success, 409, 404, and server errors with user-facing copy', () => {
     const ok = interpretRemoveResponse({ok: true, status: 200}, {success: true}, 'Cabin');
     assert.equal(ok.action, 'mark-removed');
     assert.equal(ok.severity, 'success');
+    assert.equal(ok.message, '“Cabin” has been removed and is no longer visible to customers.');
 
     const conflict = interpretRemoveResponse({ok: false, status: 409}, {success: false}, 'Cabin');
     assert.equal(conflict.action, 'mark-removed');

@@ -303,5 +303,11 @@ test('GET /admin/listings and DELETE /admin/listings/:listingId enforce auth and
     const delBadId = await request('/listings/abc', {method: 'DELETE'});
     assert.equal(delBadId.status, 404);
 
+    const delOverflowId = await request('/listings/99999999999999999999', {method: 'DELETE'});
+    assert.equal(delOverflowId.status, 404);
+
+    const photoOverflowId = await request('/listings/99999999999999999999/photos/1');
+    assert.equal(photoOverflowId.status, 404);
+
     assert.equal(calls.length, 4);
 });

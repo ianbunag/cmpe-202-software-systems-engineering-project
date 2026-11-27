@@ -10,6 +10,13 @@ export const STATUS_META = {
     removed: {label: 'Removed', color: 'default'},
 };
 
+export const STATUS_FILTERS = [
+    {key: 'all', label: 'All'},
+    {key: 'approved', label: 'Approved'},
+    {key: 'pending', label: 'Pending'},
+    {key: 'removed', label: 'Removed'},
+];
+
 export function removeListingPath(listingId) {
     return `${MANAGEMENT_PATH}/${encodeURIComponent(listingId)}`;
 }
@@ -33,6 +40,16 @@ export function formatAddress({street_address: street, city, state, zip_code: zi
 
 export function formatContact({phone_number: phone, email}) {
     return email ? `${phone} · ${email}` : phone;
+}
+
+export function formatHost(host) {
+    if (!host) return 'Unknown host';
+    if (host.name && host.email) return `${host.name} (${host.email})`;
+    return host.name || host.email || 'Unknown host';
+}
+
+export function formatStayHours(listing) {
+    return `In ${formatTime(listing.check_in_time)} · Out ${formatTime(listing.check_out_time)}`;
 }
 
 export function formatHours(listing) {
@@ -60,26 +77,49 @@ export function formatTimestamp(isoString, timeZone) {
     });
 }
 
-export function managementSummary(listings) {
-    if (!listings.length) return 'No listings found on the platform.';
-    const counts = {approved: 0, pending: 0, removed: 0};
+export function countByStatus(listings) {
+    const counts = {all: listings.length, approved: 0, pending: 0, removed: 0};
     for (const listing of listings) {
         counts[listingStatus(listing)] += 1;
     }
+    return counts;
+}
+
+export function filterListings(listings, {status = 'all', query = ''} = {}) {
+    const needle = query.trim().toLowerCase();
+    return listings.filter((listing) => {
+        if (status !== 'all' && listingStatus(listing) !== status) return false;
+        if (!needle) return true;
+        const fields = [
+            listing.name,
+            listing.street_address,
+            listing.city,
+            listing.state,
+            listing.zip_code,
+            listing.host?.name,
+            listing.host?.email,
+        ];
+        return fields.some((value) => String(value ?? '').toLowerCase().includes(needle));
+    });
+}
+
+export function managementSummary(listings) {
+    if (!listings.length) return 'No listings found on the platform.';
+    const counts = countByStatus(listings);
     return `${listings.length} ${listings.length === 1 ? 'listing' : 'listings'} total · ${counts.approved} approved · ${counts.pending} pending · ${counts.removed} removed`;
 }
 
 /**
  * Turns a DELETE /admin/listings/:id response into UI state updates.
  * A 409 means another admin already removed it, so we mark it removed locally.
- * A 404 means the listing no longer exists, so we drop it from the table.
+ * A 404 means the listing no longer exists, so we drop it from the list.
  */
 export function interpretRemoveResponse({status, ok}, body, name) {
     if (ok && body?.success) {
         return {
             action: 'mark-removed',
             severity: 'success',
-            message: `Removed “${name}”. It is no longer visible to customers, and existing bookings remain intact.`,
+            message: `“${name}” has been removed and is no longer visible to customers.`,
         };
     }
     if (status === 409) {

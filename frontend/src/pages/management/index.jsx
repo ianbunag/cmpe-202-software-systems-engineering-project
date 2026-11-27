@@ -1,7 +1,8 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import ButtonBase from '@mui/material/ButtonBase';
 import Chip from '@mui/material/Chip';
 import Container from '@mui/material/Container';
 import Dialog from '@mui/material/Dialog';
@@ -9,14 +10,10 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
+import InputAdornment from '@mui/material/InputAdornment';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import {CircularProgressBar} from '../../components/loading-wrapper.jsx';
 import useTitle from '../../hooks/use-title.js';
@@ -26,12 +23,17 @@ import {
     LOAD_ERROR,
     MANAGEMENT_PATH,
     REMOVE_ERROR,
+    STATUS_FILTERS,
     STATUS_META,
+    countByStatus,
+    filterListings,
     formatAddress,
     formatContact,
     formatGuests,
+    formatHost,
     formatHours,
     formatNightlyCost,
+    formatStayHours,
     formatTimestamp,
     interpretRemoveResponse,
     listingStatus,
@@ -42,12 +44,27 @@ import {
 
 const PAPER_SX = {border: '1px solid', borderColor: 'divider', borderRadius: 3};
 
+const DETAIL_GRID_SX = {
+    display: 'grid',
+    gap: 2,
+    gridTemplateColumns: {
+        xs: 'repeat(2, minmax(0, 1fr))',
+        sm: 'repeat(3, minmax(0, 1fr))',
+        md: '1.1fr 1.15fr 1.6fr 0.9fr 0.75fr 0.85fr',
+    },
+    pt: 1.25,
+    borderTop: '1px solid',
+    borderColor: 'divider',
+};
+
 export default function ManagementPage() {
     useTitle('Listing Management');
 
     const [listings, setListings] = useState(null);
     const [loadError, setLoadError] = useState('');
     const [attempt, setAttempt] = useState(0);
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [query, setQuery] = useState('');
     const [removing, setRemoving] = useState(null);
     const [busyId, setBusyId] = useState(null);
     const [notice, setNotice] = useState(null);
@@ -76,6 +93,16 @@ export default function ManagementPage() {
         return () => controller.abort();
     }, [attempt]);
 
+    const counts = useMemo(
+        () => (listings ? countByStatus(listings) : {all: 0, approved: 0, pending: 0, removed: 0}),
+        [listings],
+    );
+
+    const visibleListings = useMemo(
+        () => (listings ? filterListings(listings, {status: statusFilter, query}) : []),
+        [listings, statusFilter, query],
+    );
+
     async function confirmRemove(listing) {
         setBusyId(listing.listing_id);
         setNotice(null);
@@ -92,8 +119,10 @@ export default function ManagementPage() {
                         ? {...item, status: 'removed', deleted_on: item.deleted_on || now}
                         : item
                 )));
+                setInspecting((current) => (current?.listing_id === listing.listing_id ? null : current));
             } else if (outcome.action === 'drop') {
                 setListings((current) => current.filter((item) => item.listing_id !== listing.listing_id));
+                setInspecting((current) => (current?.listing_id === listing.listing_id ? null : current));
             }
 
             setNotice({severity: outcome.severity, message: outcome.message});
@@ -110,7 +139,13 @@ export default function ManagementPage() {
         setAttempt((count) => count + 1);
     }
 
+    function clearFilters() {
+        setStatusFilter('all');
+        setQuery('');
+    }
+
     const isLoading = listings === null && !loadError;
+    const isFiltered = statusFilter !== 'all' || query.trim() !== '';
 
     return (
         <Container maxWidth="lg" sx={{py: {xs: 4, md: 6}}}>
@@ -148,8 +183,61 @@ export default function ManagementPage() {
 
                 {listings && (
                     <>
-                        <Typography color="text.secondary" role="status">
-                            {managementSummary(listings)}
+                        {listings.length > 0 && (
+                            <Stack
+                                direction={{xs: 'column', md: 'row'}}
+                                spacing={2}
+                                sx={{alignItems: {md: 'center'}, justifyContent: 'space-between'}}
+                            >
+                                <Stack direction="row" spacing={1} useFlexGap sx={{flexWrap: 'wrap'}}>
+                                    {STATUS_FILTERS.map(({key, label}) => {
+                                        const selected = statusFilter === key;
+                                        const chipColor = selected
+                                            ? (key === 'all' ? 'primary' : STATUS_META[key].color)
+                                            : 'default';
+                                        return (
+                                            <Chip
+                                                key={key}
+                                                clickable
+                                                label={`${label} (${counts[key]})`}
+                                                color={chipColor}
+                                                variant={selected ? 'filled' : 'outlined'}
+                                                onClick={() => setStatusFilter(key)}
+                                                aria-pressed={selected}
+                                            />
+                                        );
+                                    })}
+                                </Stack>
+                                <TextField
+                                    size="small"
+                                    placeholder="Search listing, location, or host"
+                                    aria-label="Search listings"
+                                    value={query}
+                                    onChange={(event) => setQuery(event.target.value)}
+                                    sx={{minWidth: {md: 300}}}
+                                    slotProps={{
+                                        input: {
+                                            endAdornment: query ? (
+                                                <InputAdornment position="end">
+                                                    <Button
+                                                        size="small"
+                                                        onClick={() => setQuery('')}
+                                                        sx={{textTransform: 'none', minWidth: 0}}
+                                                    >
+                                                        Clear
+                                                    </Button>
+                                                </InputAdornment>
+                                            ) : null,
+                                        },
+                                    }}
+                                />
+                            </Stack>
+                        )}
+
+                        <Typography color="text.secondary" variant="body2" role="status">
+                            {isFiltered
+                                ? `Showing ${visibleListings.length} of ${listings.length} ${listings.length === 1 ? 'listing' : 'listings'}`
+                                : managementSummary(listings)}
                         </Typography>
 
                         {listings.length === 0 ? (
@@ -161,92 +249,30 @@ export default function ManagementPage() {
                                     Listings submitted by hosts will appear here.
                                 </Typography>
                             </Paper>
+                        ) : visibleListings.length === 0 ? (
+                            <Paper elevation={0} sx={{...PAPER_SX, p: 5, textAlign: 'center'}}>
+                                <Typography variant="h6" component="h2" sx={{fontWeight: 700}}>
+                                    No listings match your filters
+                                </Typography>
+                                <Typography color="text.secondary" sx={{mb: 2}}>
+                                    Try clearing your search or selecting another status.
+                                </Typography>
+                                <Button variant="outlined" onClick={clearFilters} sx={{textTransform: 'none'}}>
+                                    Clear filters
+                                </Button>
+                            </Paper>
                         ) : (
-                            <TableContainer component={Paper} elevation={0} sx={PAPER_SX}>
-                                <Table size="small" aria-label="All platform listings">
-                                    <TableHead>
-                                        <TableRow>
-                                            <TableCell sx={{fontWeight: 700}}>Listing</TableCell>
-                                            <TableCell sx={{fontWeight: 700}}>Host</TableCell>
-                                            <TableCell sx={{fontWeight: 700}}>Contact</TableCell>
-                                            <TableCell sx={{fontWeight: 700}}>Hours</TableCell>
-                                            <TableCell sx={{fontWeight: 700}} align="right">Rate</TableCell>
-                                            <TableCell sx={{fontWeight: 700}} align="right">Capacity</TableCell>
-                                            <TableCell sx={{fontWeight: 700}}>Status</TableCell>
-                                            <TableCell sx={{fontWeight: 700}}>Created</TableCell>
-                                            <TableCell sx={{fontWeight: 700}} align="right">Actions</TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {listings.map((listing) => {
-                                            const status = listingStatus(listing);
-                                            const meta = STATUS_META[status];
-                                            const isRemoved = status === 'removed';
-                                            const isBusy = busyId === listing.listing_id;
-
-                                            return (
-                                                <TableRow key={listing.listing_id} hover>
-                                                    <TableCell>
-                                                        <Typography variant="body2" sx={{fontWeight: 600}}>
-                                                            {listing.name}
-                                                        </Typography>
-                                                        <Typography variant="caption" color="text.secondary">
-                                                            {formatAddress(listing)}
-                                                        </Typography>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Typography variant="body2">{listing.host?.name}</Typography>
-                                                        <Typography variant="caption" color="text.secondary">
-                                                            {listing.host?.email}
-                                                        </Typography>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Typography variant="body2">{formatContact(listing)}</Typography>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Typography variant="caption">{formatHours(listing)}</Typography>
-                                                    </TableCell>
-                                                    <TableCell align="right" sx={{whiteSpace: 'nowrap'}}>
-                                                        {formatNightlyCost(listing.cost_cents)}
-                                                    </TableCell>
-                                                    <TableCell align="right" sx={{whiteSpace: 'nowrap'}}>
-                                                        {formatGuests(listing.max_guests)}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Chip size="small" label={meta.label} color={meta.color}/>
-                                                    </TableCell>
-                                                    <TableCell sx={{whiteSpace: 'nowrap'}}>
-                                                        {formatTimestamp(listing.created_at)}
-                                                    </TableCell>
-                                                    <TableCell align="right" sx={{whiteSpace: 'nowrap'}}>
-                                                        <Stack direction="row" spacing={1} sx={{justifyContent: 'flex-end'}}>
-                                                            <Button
-                                                                size="small"
-                                                                variant="text"
-                                                                onClick={() => setInspecting(listing)}
-                                                                sx={{textTransform: 'none'}}
-                                                            >
-                                                                Details
-                                                            </Button>
-                                                            <Button
-                                                                size="small"
-                                                                variant="outlined"
-                                                                color="error"
-                                                                disabled={isRemoved || Boolean(busyId)}
-                                                                onClick={() => setRemoving(listing)}
-                                                                aria-label={`Remove ${listing.name}`}
-                                                                sx={{textTransform: 'none', fontWeight: 700}}
-                                                            >
-                                                                {isBusy ? 'Removing…' : 'Remove'}
-                                                            </Button>
-                                                        </Stack>
-                                                    </TableCell>
-                                                </TableRow>
-                                            );
-                                        })}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
+                            <Stack spacing={1.5}>
+                                {visibleListings.map((listing) => (
+                                    <ListingCard
+                                        key={listing.listing_id}
+                                        listing={listing}
+                                        busyId={busyId}
+                                        onInspect={() => setInspecting(listing)}
+                                        onRemove={() => setRemoving(listing)}
+                                    />
+                                ))}
+                            </Stack>
                         )}
                     </>
                 )}
@@ -261,8 +287,7 @@ export default function ManagementPage() {
                 <DialogTitle id="remove-dialog-title">Remove this listing?</DialogTitle>
                 <DialogContent>
                     <DialogContentText id="remove-dialog-description">
-                        &ldquo;{removing?.name}&rdquo; will be soft-deleted and hidden from customer search and booking.
-                        Existing bookings will remain intact.
+                        &ldquo;{removing?.name}&rdquo; will no longer be visible to customers or accept new bookings.
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions sx={{px: 3, pb: 2}}>
@@ -292,26 +317,132 @@ export default function ManagementPage() {
                 <DialogContent dividers>
                     {inspecting && (
                         <Stack spacing={1.5}>
-                            <RentalPhotos name={inspecting.name} photos={photoList(inspecting)}/>
+                            <RentalPhotos
+                                key={inspecting.listing_id}
+                                name={inspecting.name}
+                                photos={photoList(inspecting)}
+                            />
                             <DetailRow label="Status">{STATUS_META[listingStatus(inspecting)].label}</DetailRow>
                             <DetailRow label="Address">{formatAddress(inspecting)}</DetailRow>
-                            <DetailRow label="Host">{inspecting.host?.name} ({inspecting.host?.email})</DetailRow>
+                            <DetailRow label="Host">{formatHost(inspecting.host)}</DetailRow>
                             <DetailRow label="Contact">{formatContact(inspecting)}</DetailRow>
                             <DetailRow label="Hours">{formatHours(inspecting)}</DetailRow>
                             <DetailRow label="Rate">{formatNightlyCost(inspecting.cost_cents)}</DetailRow>
                             <DetailRow label="Max guests">{formatGuests(inspecting.max_guests)}</DetailRow>
-                            <DetailRow label="Approved on">{formatTimestamp(inspecting.approved_on)}</DetailRow>
-                            <DetailRow label="Deleted on">{formatTimestamp(inspecting.deleted_on)}</DetailRow>
+                            <DetailRow label="Created on">{formatTimestamp(inspecting.created_at)}</DetailRow>
+                            {inspecting.approved_on && (
+                                <DetailRow label="Approved on">{formatTimestamp(inspecting.approved_on)}</DetailRow>
+                            )}
+                            {inspecting.deleted_on && (
+                                <DetailRow label="Removed on">{formatTimestamp(inspecting.deleted_on)}</DetailRow>
+                            )}
                             <DetailRow label="Description">{inspecting.description}</DetailRow>
                             <DetailRow label="Amenities">{inspecting.amenities || 'None'}</DetailRow>
                         </Stack>
                     )}
                 </DialogContent>
                 <DialogActions sx={{px: 3, pb: 2}}>
+                    {inspecting && listingStatus(inspecting) !== 'removed' && (
+                        <Button
+                            color="error"
+                            variant="outlined"
+                            disabled={Boolean(busyId)}
+                            onClick={() => setRemoving(inspecting)}
+                            sx={{textTransform: 'none', fontWeight: 700, mr: 'auto'}}
+                        >
+                            Remove
+                        </Button>
+                    )}
                     <Button onClick={() => setInspecting(null)} sx={{textTransform: 'none'}}>Close</Button>
                 </DialogActions>
             </Dialog>
         </Container>
+    );
+}
+
+function ListingCard({listing, busyId, onInspect, onRemove}) {
+    const status = listingStatus(listing);
+    const meta = STATUS_META[status];
+    const isRemoved = status === 'removed';
+    const isBusy = busyId === listing.listing_id;
+
+    return (
+        <Paper
+            component="article"
+            elevation={0}
+            sx={{...PAPER_SX, px: 2.5, py: 2, ...(isRemoved && {bgcolor: 'action.hover'})}}
+        >
+            <Stack
+                direction={{xs: 'column', sm: 'row'}}
+                spacing={1.5}
+                sx={{alignItems: {sm: 'center'}, justifyContent: 'space-between'}}
+            >
+                <Stack direction="row" spacing={1.25} sx={{alignItems: 'center', minWidth: 0}}>
+                    <ButtonBase
+                        onClick={onInspect}
+                        sx={{
+                            textAlign: 'left',
+                            borderRadius: 1,
+                            minWidth: 0,
+                            '&:hover': {textDecoration: 'underline'},
+                        }}
+                    >
+                        <Typography variant="subtitle1" component="span" noWrap sx={{fontWeight: 700}}>
+                            {listing.name}
+                        </Typography>
+                    </ButtonBase>
+                    <Chip size="small" label={meta.label} color={meta.color}/>
+                </Stack>
+
+                <Stack direction="row" spacing={1} sx={{flexShrink: 0}}>
+                    <Button
+                        size="small"
+                        variant="text"
+                        onClick={onInspect}
+                        sx={{textTransform: 'none'}}
+                    >
+                        Details
+                    </Button>
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        color="error"
+                        disabled={isRemoved || Boolean(busyId)}
+                        onClick={onRemove}
+                        aria-label={`Remove ${listing.name}`}
+                        sx={{textTransform: 'none', fontWeight: 700}}
+                    >
+                        {isBusy ? 'Removing…' : 'Remove'}
+                    </Button>
+                </Stack>
+            </Stack>
+
+            <Typography variant="body2" color="text.secondary" sx={{mt: 0.25, mb: 1.25}}>
+                {formatAddress(listing)}
+            </Typography>
+
+            <Box sx={DETAIL_GRID_SX}>
+                <CardField label="Host" value={listing.host?.name || '—'}/>
+                <CardField label="Contact" value={listing.phone_number}/>
+                <CardField label="Hours" value={formatStayHours(listing)}/>
+                <CardField label="Rate" value={formatNightlyCost(listing.cost_cents)}/>
+                <CardField label="Capacity" value={formatGuests(listing.max_guests)}/>
+                <CardField label="Created" value={formatTimestamp(listing.created_at)}/>
+            </Box>
+        </Paper>
+    );
+}
+
+function CardField({label, value}) {
+    return (
+        <Box sx={{minWidth: 0}}>
+            <Typography variant="caption" color="text.secondary" sx={{display: 'block', fontWeight: 600}}>
+                {label}
+            </Typography>
+            <Typography variant="body2" noWrap title={value}>
+                {value}
+            </Typography>
+        </Box>
     );
 }
 
