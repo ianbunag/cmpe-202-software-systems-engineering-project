@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {
+    REMOVE_ERROR,
+    formatAddress,
+    formatContact,
+    formatGuests,
+    formatHours,
+    formatNightlyCost,
+    formatTimestamp,
+    interpretRemoveResponse,
+    listingStatus,
+    managementSummary,
+    removeListingPath,
+} from '../src/pages/management/management.js';
+
+test('removeListingPath encodes the listing id', () => {
+    assert.equal(removeListingPath('42'), '/admin/listings/42');
+    assert.equal(removeListingPath('a/b'), '/admin/listings/a%2Fb');
+});
+
+test('listingStatus derives removed, approved, and pending accurately', () => {
+    assert.equal(listingStatus({status: 'removed'}), 'removed');
+    assert.equal(listingStatus({deleted_on: '2026-11-26T00:00:00Z', approved_on: '2026-11-01T00:00:00Z'}), 'removed');
+    assert.equal(listingStatus({approved_on: '2026-11-01T00:00:00Z', deleted_on: null}), 'approved');
+    assert.equal(listingStatus({approved_on: null, deleted_on: null}), 'pending');
+});
+
+test('formatting helpers render listing fields cleanly', () => {
+    assert.equal(
+        formatAddress({street_address: '100 Main St', city: 'San Jose', state: 'CA', zip_code: '95112'}),
+        '100 Main St, San Jose, CA 95112',
+    );
+    assert.equal(formatContact({phone_number: '555-0100', email: null}), '555-0100');
+    assert.equal(formatContact({phone_number: '555-0100', email: 'a@b.com'}), '555-0100 · a@b.com');
+    assert.equal(formatNightlyCost(15000), '$150 / night');
+    assert.equal(formatGuests(1), '1 guest');
+    assert.equal(formatGuests(4), '4 guests');
+    assert.equal(
+        formatHours({check_in_time: '15:00:00', check_out_time: '11:00:00', operating_hours_start: null, operating_hours_end: null}),
+        'Check-in 3:00 PM · Check-out 11:00 AM',
+    );
+    assert.equal(formatTimestamp(null), '—');
+    assert.equal(formatTimestamp('2026-11-01T12:00:00Z', 'UTC'), 'Nov 1, 2026');
+});
+
+test('managementSummary counts total and per-status listings', () => {
+    assert.equal(managementSummary([]), 'No listings found on the platform.');
+    assert.equal(
+        managementSummary([
+            {status: 'approved'},
+            {status: 'pending'},
+            {status: 'removed'},
+            {status: 'approved'},
+        ]),
+        '4 listings total · 2 approved · 1 pending · 1 removed',
+    );
+});
+
+test('interpretRemoveResponse handles success, 409, 404, and server errors', () => {
+    const ok = interpretRemoveResponse({ok: true, status: 200}, {success: true}, 'Cabin');
+    assert.equal(ok.action, 'mark-removed');
+    assert.equal(ok.severity, 'success');
+
+    const conflict = interpretRemoveResponse({ok: false, status: 409}, {success: false}, 'Cabin');
+    assert.equal(conflict.action, 'mark-removed');
+    assert.equal(conflict.severity, 'info');
+
+    const missing = interpretRemoveResponse({ok: false, status: 404}, {success: false}, 'Cabin');
+    assert.equal(missing.action, 'drop');
+    assert.equal(missing.severity, 'info');
+
+    const failed = interpretRemoveResponse({ok: false, status: 500}, {message: 'Server busy'}, 'Cabin');
+    assert.equal(failed.action, 'none');
+    assert.equal(failed.severity, 'error');
+    assert.equal(failed.message, 'Server busy');
+
+    const fallback = interpretRemoveResponse({ok: false, status: 500}, null, 'Cabin');
+    assert.equal(fallback.message, REMOVE_ERROR);
+});
