@@ -14,6 +14,13 @@ export function removeListingPath(listingId) {
     return `${MANAGEMENT_PATH}/${encodeURIComponent(listingId)}`;
 }
 
+export function photoList(listing) {
+    return (listing.photo_ids || []).map((photoId) => ({
+        id: photoId,
+        url: `/admin/listings/${encodeURIComponent(listing.listing_id)}/photos/${encodeURIComponent(photoId)}`,
+    }));
+}
+
 export function listingStatus(listing) {
     if (listing.status === 'removed' || listing.deleted_on) return 'removed';
     if (listing.status === 'approved' || listing.approved_on) return 'approved';

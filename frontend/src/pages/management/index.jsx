@@ -21,6 +21,7 @@ import Typography from '@mui/material/Typography';
 import {CircularProgressBar} from '../../components/loading-wrapper.jsx';
 import useTitle from '../../hooks/use-title.js';
 import {apiFetch} from '../../services/api.js';
+import RentalPhotos from '../rentals/rental-photos.jsx';
 import {
     LOAD_ERROR,
     MANAGEMENT_PATH,
@@ -35,6 +36,7 @@ import {
     interpretRemoveResponse,
     listingStatus,
     managementSummary,
+    photoList,
     removeListingPath,
 } from './management.js';
 
@@ -164,7 +166,6 @@ export default function ManagementPage() {
                                 <Table size="small" aria-label="All platform listings">
                                     <TableHead>
                                         <TableRow>
-                                            <TableCell sx={{fontWeight: 700}}>ID</TableCell>
                                             <TableCell sx={{fontWeight: 700}}>Listing</TableCell>
                                             <TableCell sx={{fontWeight: 700}}>Host</TableCell>
                                             <TableCell sx={{fontWeight: 700}}>Contact</TableCell>
@@ -185,7 +186,6 @@ export default function ManagementPage() {
 
                                             return (
                                                 <TableRow key={listing.listing_id} hover>
-                                                    <TableCell>{listing.listing_id}</TableCell>
                                                     <TableCell>
                                                         <Typography variant="body2" sx={{fontWeight: 600}}>
                                                             {listing.name}
@@ -292,7 +292,7 @@ export default function ManagementPage() {
                 <DialogContent dividers>
                     {inspecting && (
                         <Stack spacing={1.5}>
-                            <DetailRow label="Listing ID">{inspecting.listing_id}</DetailRow>
+                            <RentalPhotos name={inspecting.name} photos={photoList(inspecting)}/>
                             <DetailRow label="Status">{STATUS_META[listingStatus(inspecting)].label}</DetailRow>
                             <DetailRow label="Address">{formatAddress(inspecting)}</DetailRow>
                             <DetailRow label="Host">{inspecting.host?.name} ({inspecting.host?.email})</DetailRow>

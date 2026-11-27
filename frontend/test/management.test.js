@@ -11,12 +11,21 @@ import {
     interpretRemoveResponse,
     listingStatus,
     managementSummary,
+    photoList,
     removeListingPath,
 } from '../src/pages/management/management.js';
 
 test('removeListingPath encodes the listing id', () => {
     assert.equal(removeListingPath('42'), '/admin/listings/42');
     assert.equal(removeListingPath('a/b'), '/admin/listings/a%2Fb');
+});
+
+test('photoList maps photo ids to admin photo URLs', () => {
+    assert.deepEqual(photoList({listing_id: '12', photo_ids: ['3', '7']}), [
+        {id: '3', url: '/admin/listings/12/photos/3'},
+        {id: '7', url: '/admin/listings/12/photos/7'},
+    ]);
+    assert.deepEqual(photoList({listing_id: '12'}), []);
 });
 
 test('listingStatus derives removed, approved, and pending accurately', () => {

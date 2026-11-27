@@ -36,13 +36,13 @@ function row(overrides = {}) {
     };
 }
 
-function createFakeDatabase({listings = [], updateCount = 0, existing = undefined} = {}) {
+function createFakeDatabase({listings = [], photos = [], updateCount = 0, existing = undefined} = {}) {
     const calls = [];
     const database = (table) => {
         const builder = {
             table,
             calls,
-            then: (resolve, reject) => Promise.resolve(listings).then(resolve, reject),
+            then: (resolve, reject) => Promise.resolve(table === 'listing' ? listings : photos).then(resolve, reject),
             update: async (values) => {
                 calls.push({table, method: 'update', args: [values]});
                 return updateCount;
@@ -52,7 +52,7 @@ function createFakeDatabase({listings = [], updateCount = 0, existing = undefine
                 return existing;
             },
         };
-        for (const method of ['join', 'select', 'where', 'whereNull', 'orderBy']) {
+        for (const method of ['join', 'select', 'where', 'whereNull', 'whereIn', 'orderBy']) {
             builder[method] = (...args) => {
                 calls.push({table, method, args});
                 return builder;
@@ -227,13 +227,20 @@ test('findAllListings fetches across all hosts and statuses without filtering ap
             row({listing_id: 2, host_id: 8, approved_on: null, deleted_on: null}),
             row({listing_id: 3, host_id: 9, approved_on: '2026-11-02T00:00:00Z', deleted_on: '2026-11-03T00:00:00Z'}),
         ],
+        photos: [
+            {listing_id: 1, photo_id: 11},
+            {listing_id: 3, photo_id: 12},
+        ],
     });
     const listings = await findAllListings(database);
     assert.equal(database.calls.some(({method}) => method === 'whereNull'), false);
-    assert.deepEqual(listings.map((l) => [l.listing_id, l.status]), [
-        ['1', 'approved'],
-        ['2', 'pending'],
-        ['3', 'removed'],
+    const selectCall = database.calls.find(({table, method}) => table === 'listing' && method === 'select');
+    assert.ok(selectCall.args.includes('app_user.name as host_name'));
+    assert.ok(selectCall.args.includes('app_user.email as host_email'));
+    assert.deepEqual(listings.map((l) => [l.listing_id, l.status, l.host.name, l.photo_ids]), [
+        ['1', 'approved', 'Dana Lee', ['11']],
+        ['2', 'pending', 'Dana Lee', []],
+        ['3', 'removed', 'Dana Lee', ['12']],
     ]);
 });
 

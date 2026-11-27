@@ -18,7 +18,7 @@ export function deriveListingStatus(row) {
     return 'pending';
 }
 
-export function shapeManagedListing(row) {
+export function shapeManagedListing(row, photoIds = []) {
     return {
         listing_id: String(row.listing_id),
         name: row.name,
@@ -43,9 +43,10 @@ export function shapeManagedListing(row) {
         updated_at: toIsoString(row.updated_at),
         host: {
             host_id: String(row.host_id),
-            name: row.host_name,
-            email: row.host_email,
+            name: row.host_name ?? null,
+            email: row.host_email ?? null,
         },
+        photo_ids: photoIds,
     };
 }
 
@@ -55,10 +56,19 @@ export function shapeManagedListing(row) {
 export async function findAllListings(database) {
     const rows = await database('listing')
         .join('app_user', 'app_user.user_id', 'listing.host_id')
-        .select(LISTING_COLUMNS, 'app_user.name as host_name', 'app_user.email as host_email')
+        .select(...LISTING_COLUMNS, 'app_user.name as host_name', 'app_user.email as host_email')
         .orderBy([{column: 'listing.created_at', order: 'desc'}, {column: 'listing.listing_id', order: 'desc'}]);
+    if (!rows.length) return [];
 
-    return rows.map(shapeManagedListing);
+    const photos = await database('listing_photo')
+        .select('photo_id', 'listing_id')
+        .whereIn('listing_id', rows.map(({listing_id: id}) => id))
+        .orderBy([{column: 'listing_id'}, {column: 'display_order'}, {column: 'photo_id'}]);
+
+    return rows.map((row) => shapeManagedListing(
+        row,
+        photos.filter((photo) => String(photo.listing_id) === String(row.listing_id)).map(({photo_id: id}) => String(id)),
+    ));
 }
 
 /**
