@@ -2,13 +2,12 @@ import { Router } from 'express';
 import knex from '../database.js';
 import requireAuth from '../middlewares/auth.js';
 import { findListingPhoto, findPendingListings, parseListingId, reviewListing } from '../services/approvals.js';
+import { findAllListings, removeListing } from '../services/management.js';
 import { sendNotFound } from '../utils/http-responses.js';
 import { buildAnalytics, getDateRange, parseAnalyticsQuery } from '../utils/admin-analytics.js';
 
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const REVIEW_MESSAGES = { approve: 'Listing approved.', reject: 'Listing rejected.' };
-
-const router = Router();
 
 // Database errors can contain SQL text, so clients only ever see a generic message.
 function publicError(message) {
@@ -21,7 +20,13 @@ function logFailure(label, error) {
   console.error(`${label} failed:`, error.code || error.name);
 }
 
-router.use(requireAuth(['admin']));
+export function createAdminRouter({
+  database = knex,
+  authenticate = requireAuth(['admin']),
+  management = { findAllListings, removeListing },
+} = {}) {
+  const router = Router();
+  router.use(authenticate);
 
 router.get('/example', (req, res) => {
   res.json({
@@ -131,13 +136,39 @@ for (const [decision, message] of Object.entries(REVIEW_MESSAGES)) {
   });
 }
 
+router.get('/listings', async (req, res, next) => {
+  try {
+    return res.json({ success: true, listings: await management.findAllListings(database) });
+  } catch (error) {
+    logFailure('All listings lookup', error);
+    return next(publicError('Listings could not be loaded. Please try again.'));
+  }
+});
+
+router.delete('/listings/:listingId', async (req, res, next) => {
+  const listingId = parseListingId(req.params.listingId);
+  if (!listingId) return sendNotFound(res, 'Listing not found.');
+
+  try {
+    const outcome = await management.removeListing(database, listingId);
+    if (outcome === 'not-found') return sendNotFound(res, 'Listing not found.');
+    if (outcome === 'already-removed') {
+      return res.status(409).json({ success: false, message: 'This listing has already been removed.' });
+    }
+    return res.json({ success: true, message: 'Listing removed.', listing_id: listingId });
+  } catch (error) {
+    logFailure('Admin listing removal', error);
+    return next(publicError('The listing could not be removed. Please try again.'));
+  }
+});
+
 router.get('/listings/:listingId/photos/:photoId', async (req, res, next) => {
   const listingId = parseListingId(req.params.listingId);
   const photoId = parseListingId(req.params.photoId);
   if (!listingId || !photoId) return sendNotFound(res, 'Photo not found.');
 
   try {
-    const photo = await findListingPhoto(knex, listingId, photoId);
+    const photo = await findListingPhoto(database, listingId, photoId);
     if (!photo || !PHOTO_TYPES.has(photo.mime_type)) return sendNotFound(res, 'Photo not found.');
     res.set({
       'Content-Type': photo.mime_type,
@@ -151,4 +182,7 @@ router.get('/listings/:listingId/photos/:photoId', async (req, res, next) => {
   }
 });
 
-export default router;
+  return router;
+}
+
+export default createAdminRouter();
