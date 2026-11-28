@@ -97,6 +97,21 @@ This document tracks UI wireframes and key features for each screen.
 
 ---
 
+## Customer Bookings Page
+
+### Key Features
+
+- **Grouped Reservation Timeline**:
+  - Organizes a traveler's bookings into **Upcoming stays** (including active in-progress stays, sorted soonest check-in first), **Past stays** (newest first), and **Canceled bookings** (newest first), with an empty-state link back to rental search.
+- **Stay Details & Pricing Summary**:
+  - Each booking card shows the property name, city and state, check-in and check-out dates, total nights, guest count, total stay cost, status badge, and cancellation date when canceled.
+- **Delisted Property Continuity**:
+  - Links directly to the rental details page while the property remains active, and gracefully preserves reservation history with a `No longer listed` indicator if a listing was later removed.
+- **Confirmed Booking Cancellation**:
+  - Displays a `Cancel booking` action exclusively for upcoming stays that have not yet started, opening a confirmation dialog before sending the cancellation and refreshing the booking list from the server.
+
+---
+
 ## Host New Listing Page
 
 ![Host New Listing Page](wireframes/host-new-listing.png)
