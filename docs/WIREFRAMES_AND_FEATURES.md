@@ -91,7 +91,7 @@ This document tracks UI wireframes and key features for each screen.
   - Daily schedule displaying standard check-in hour, departure check-out hour, and host availability hours.
   - Arrival day booking slots detailing permissible check-in arrival windows on the reservation date.
 - **Guest Ratings and Reviews**:
-  - Aggregate rating overview summarizing the community review score and total feedback volume.
+  - Aggregate rating overview summarizing the community review score and total feedback volume, updated as verified guests submit ratings and written reviews.
 - **Search Continuity Navigation**:
   - Quick return action allowing travelers to return directly to their active search results with all dates, party sizes, and location filters preserved.
 
@@ -109,6 +109,8 @@ This document tracks UI wireframes and key features for each screen.
   - Links directly to the rental details page while the property remains active, and gracefully preserves reservation history with a `No longer listed` indicator if a listing was later removed.
 - **Confirmed Booking Cancellation**:
   - Displays a `Cancel booking` action exclusively for upcoming stays that have not yet started, opening a confirmation dialog before sending the cancellation and refreshing the booking list from the server.
+- **Post-Stay Review Submission**:
+  - Provides an entry point on eligible completed stays for authenticated customers to submit a rating and written review, preventing duplicate reviews for the same reservation and updating the listing's aggregate rating and review count.
 
 ---
 
@@ -123,6 +125,59 @@ This document tracks UI wireframes and key features for each screen.
 - **Location and Address Resolution**: Location lookup resolving street, city, state, postal code, and geographic map coordinates.
 - **Host Contact Information**: Primary host phone number and optional contact email address for guest communication.
 - **Operating Hours and Arrival Windows**: Optional daily host operating schedule alongside mandatory check-in and check-out arrival times.
+- **Availability Schedule Configuration**: Configure multiple recurring weekly or date-specific availability windows during listing creation so the property can be booked once approved.
+
+---
+
+## Host Dashboard Page
+
+### Key Features
+
+- **Timeframe & Geographic Filtering**:
+  - Filters host performance metrics across `30`, `60`, and `90`-day windows.
+  - Breaks down rental and booking metrics by zip code across the host's own properties.
+- **Aggregate Host Analytics**:
+  - Summarizes aggregate rental and booking performance scoped exclusively to the authenticated host's listings.
+- **Current & Upcoming Bookings Feed**:
+  - Displays current and upcoming reservations with customer details, continuing to surface upcoming bookings even if a listing was removed by an administrator.
+
+---
+
+## Host Listings Page
+
+### Key Features
+
+- **Host Property Directory**:
+  - Displays the authenticated host's listings with key property details and clear status indicators when a listing is pending admin approval or was removed by an administrator.
+- **Quick Listing Actions**:
+  - Provides **Edit** (navigating to `/listings/:id`) and **Remove** actions per property so hosts can inspect, update, or soft-delete their offerings.
+
+---
+
+## Host Listing Details Page
+
+### Key Features
+
+- **Ownership-Aware Property Preview**:
+  - Displays any non-deleted listing (including pending submissions) to authenticated hosts with an explicit ownership banner (`You own this listing` vs. `You are viewing someone else's listing`), photo gallery, description, amenities, map location, contact info, hours, and configured availability windows.
+- **Owner Moderation Actions**:
+  - Property owners see **Edit Listing** (opening the edit form at `/listings/:id/edit`) and **Delete Listing** (opening a blocking confirmation modal that soft-deletes the listing while preserving booking history).
+- **Non-Owner Guest Switch**:
+  - Hosts viewing another host's property see a **Login as Guest to Book** action that signs out and routes to `/login` instead of exposing edit or delete controls.
+
+---
+
+## Host Edit Listing Page
+
+### Key Features
+
+- **Owner-Only Prefill & Photo Integrity**:
+  - Verifies listing ownership before loading existing fields (including exact pricing, second-precision times, and map coordinates) and downloads all stored photos before enabling edits so a failed image fetch never silently drops photos on save.
+- **Update, Copy, or Cancel**:
+  - **Edit Listing** atomically updates whitelisted property fields and replaces photos while preserving ownership, approval status, bookings, and existing availability records, then returns to `/listings/:id`.
+  - **Create as New Listing** submits the edited form as a separate pending listing without altering the original, and **Cancel Edit** returns directly to `/listings/:id`.
+- **Availability Schedule Editing** *(Planned)*:
+  - Extends the form to add, update, or remove recurring weekly and date-specific availability windows alongside property details and photos.
 
 ---
 
