@@ -129,3 +129,23 @@ This document tracks UI wireframes and key features for each screen.
 - **Listing Metrics and Cancellation Audit Table**:
   - Detailed listing breakdown displaying property name, host name, postal code, approval status, occupied nights, reserved nights, and stay cancellation history.
   - Sortable column headers allowing administrators to order listings by name, host, postal code, occupied nights, upcoming reservations, or cancellation frequency.
+
+---
+
+## Admin Listing Management Page
+
+![Admin Listing Management](wireframes/admin-listing-management.png)
+
+### Key Features
+
+- **Platform-Wide Listing Directory & Summary**:
+  - Displays all submitted property listings across every host and lifecycle state, along with total and per-status counts (approved, pending, and removed).
+- **Status Filtering & Search**:
+  - Interactive status filter chips (`All`, `Approved`, `Pending`, `Removed`) with live counts to narrow the directory by moderation state.
+  - Instant search bar filtering listings by property name, street address, city, state, postal code, or host name and email.
+- **Listing Cards & Metadata Overview**:
+  - Each card presents the property name, status badge, full street address, and a six-column summary showing host name, contact phone, check-in/check-out hours, nightly rate, guest capacity, and creation date.
+- **Detailed Inspection Modal**:
+  - Selecting a listing title or `Details` opens an inspection modal featuring an authenticated photo gallery, host contact details, operating hours, lifecycle timestamps, property description, and amenities.
+- **Confirmed Listing Removal**:
+  - Administrators can remove listings through a confirmation dialog (`Remove`), immediately hiding the property from customer discovery and host editing while preserving existing bookings and historical analytics.
