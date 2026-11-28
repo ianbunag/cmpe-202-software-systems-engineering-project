@@ -149,3 +149,19 @@ This document tracks UI wireframes and key features for each screen.
   - Selecting a listing title or `Details` opens an inspection modal featuring an authenticated photo gallery, host contact details, operating hours, lifecycle timestamps, property description, and amenities.
 - **Confirmed Listing Removal**:
   - Administrators can remove listings through a confirmation dialog (`Remove`), immediately hiding the property from customer discovery and host editing while preserving existing bookings and historical analytics.
+
+---
+
+## Admin Listing Approvals Page
+
+### Key Features
+
+- **FIFO Pending Review Queue**:
+  - Displays newly submitted, unapproved, and non-deleted listings ordered oldest-first along with a live queue summary count and an empty-state confirmation when all submissions have been reviewed.
+- **Listing Preview & Photo Carousel**:
+  - Each queue card pairs a multi-photo carousel (fetched through authenticated admin photo endpoints) with the property title, street address, nightly rate, maximum guest capacity, and submission date.
+- **Host & Stay Details**:
+  - Presents the full property description, optional amenities, host name and email, listing contact phone/email, and check-in, check-out, and host operating hours.
+- **Approve & Confirmed Reject Workflow**:
+  - Administrators can publish a pending listing immediately via `Approve`, or reject it via `Reject` with a confirmation dialog that permanently removes it from the queue without exposing it to customers.
+  - Gracefully handles concurrent reviews by another administrator by syncing the queue with an informational notice.
