@@ -16,7 +16,7 @@ This document records Team BAYJ's Scrum activities across each sprint, including
 - **AI Usage**: Approved across the entire lifecycle for creating tickets, summarizing weekly meetings, and application development.
 - **Meetings**: Scheduled for 1 day per session or via Discord sub-channels. Modes include asynchronous Discord discussions, synchronous video calls with Google Docs for notes, and meetings held before class.
 - **Backlog & Tracking**: Managed using GitHub Projects combined with Google Sheets for the burndown chart.
-- **XP Core Values**: Communication and Respect.
+- **XP Core Values**: Simplicity and Respect.
 - **Task Breakdown**: Tasks will be broken down per feature. Wireframes and architectural diagrams (database table design for the whole application and high-level data flow) will be created before implementation starts, with low-level diagrams created optionally per feature.
 - **Code Reviews**: Not required; individuals should focus on ensuring code works and nothing breaks.
 
@@ -34,6 +34,22 @@ This document records Team BAYJ's Scrum activities across each sprint, including
   - **Host**: Eric
   - **Customer**: Bryce
   - **Foundation / Cloud**: John
+
+## XP Core Values: Simplicity & Respect
+
+Throughout the project, Team BAYJ emphasized **Simplicity** and **Respect** as our guiding XP core values:
+
+### Simplicity
+- **Focused Scope:** Kept listing media to photo uploads only, omitting video processing and streaming overhead while still meeting showcase requirements.
+- **Stateless UI & URL-Driven State:** Avoided complex client-side state stores and cache synchronization by keeping the React UI stateless and refreshing data on navigation.
+- **Lightweight Tooling & Direct Abstractions:** Used Knex.js with raw SQL migrations instead of a heavy ORM, Material UI (MUI) components instead of custom CSS stylesheets, and `LONGBLOB` photo storage inside a single database transaction rather than a separate S3 pre-signed upload pipeline.
+- **Stateless Auth & Lean Infrastructure:** Verified Firebase JWTs locally against Google's public x509 certificates (no backend session store or API keys) and routed staging behind the shared Application Load Balancer via host-based rules rather than provisioning duplicate load balancers.
+
+### Respect
+- **Async-First Collaboration & Schedule Flexibility:** Acknowledged that all teammates were balancing other courses, projects, and external work commitments. In-person meetings were not required; instead, the team coordinated primarily asynchronously via Discord alongside brief before-class or video syncs.
+- **No-Blame Sprint Rollovers:** Teammates communicated limited availability transparently in standups, and unfinished tickets were rolled over cleanly without blame.
+- **Autonomous Domain Ownership:** Each member owned a distinct feature domain (Customer, Host, Admin, Foundation/Cloud) with mutual trust in implementation decisions.
+- **Protecting Shared Contracts & Unblocking Teammates:** Cross-reviewed overlapping database schemas before running migrations to avoid breaking other domains, and stepped in to help across domain boundaries (such as Google Maps integration on Customer pages and Admin listings moderation).
 
 ## Sprint #1 (09/14-09/27)
 

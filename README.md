@@ -9,6 +9,28 @@
 | **Y**inlong Mi | Software Engineer (Host) | [mylcd](https://github.com/mylcd) | yinlong.mi@sjsu.edu |
 | **J**ohn Ian Buñag | Software Engineer (Foundation / Cloud) | [ianbunag](https://github.com/ianbunag) | johnian.bunag@sjsu.edu |
 
+### Areas of Contribution
+
+- **Bryce Takaha:** Owned the end-to-end Customer rental discovery, booking, and review experience, from initial architecture and schema design to frontend and API implementation.
+  - **Architecture & Data Modeling:** Designed the Customer UML component diagram and Customer database schema.
+  - **Rental Discovery & Details:** Implemented the Customer Rentals search page and Listing Details page.
+  - **Bookings & Reviews:** Built the Customer Bookings page and worked on Add Review functionality.
+
+- **Alexander Barbieri:** Owned platform moderation and administrative analytics, enabling administrators to review listings and monitor marketplace metrics.
+  - **Architecture & Data Modeling:** Designed the Admin UML component diagram and Admin database schema.
+  - **Analytics & Moderation:** Implemented the Admin Analytics Dashboard, worked on the Admin Approvals Queue, and collaborated on Admin Listings Management.
+
+- **Yinlong (Eric) Mi:** Owned the Host property lifecycle and analytics workflows, covering listing creation, editing, deletion, availability scheduling, and host metrics.
+  - **Architecture & Data Modeling:** Designed the Host UML component diagram and Host database schema (including listing availability and validations), and reviewed overlapping Admin schema definitions.
+  - **Listing Management:** Implemented the Create Listing page with backend API integration, Host Listing Details, Edit Listing page, Delete Listing API, and listing availability configuration.
+  - **Host Analytics:** Worked on the Host Dashboard and Analytics.
+
+- **John Ian Buñag:** Owned repository scaffolding, cloud infrastructure, authentication, shared UI/API foundations, and Scrum project documentation.
+  - **Infrastructure & Database:** Scaffolded the repository and application framework, containerized MySQL with schema migrations and seeding, and provisioned AWS staging and auto-scaled production infrastructure via Terraform.
+  - **Authentication & Shared Foundations:** Implemented Google SSO login, unified registration, RBAC middlewares, the public landing page, global navigation bar, and 404/403 error handlers.
+  - **Cross-Domain Support & Cleanup:** Integrated Google Maps address search and map rendering into Customer pages, collaborated on Admin Listings Management, and removed boilerplate example code.
+  - **Documentation & Scrum Facilitation:** Created wireframes and deployment diagrams, maintained project documentation, and managed Sprint wrap-ups.
+
 ## Environments
 
 All frontend and API endpoints support a [`/version`](https://bayjbnb-api.ianbunag.dev/version) route returning deployment and build metadata.
@@ -31,6 +53,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) and [INFRASTRUCTURE.md](INFRASTRUCTURE.
 - [Design Decisions](docs/DESIGN_DECISIONS.md)
 - [Diagrams](docs/DIAGRAMS.md)
 - [Wireframes & Features](docs/WIREFRAMES_AND_FEATURES.md)
+- [XP Core Values (Simplicity & Respect)](docs/JOURNAL.md#xp-core-values-simplicity--respect)
 - [Completed Tasks](https://github.com/users/ianbunag/projects/4/views/8)
 - [Current Sprint](https://github.com/users/ianbunag/projects/4/views/9)
 - [Backlog](https://github.com/users/ianbunag/projects/4/views/1)

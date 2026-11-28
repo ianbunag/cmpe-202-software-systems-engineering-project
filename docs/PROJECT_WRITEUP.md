@@ -422,17 +422,17 @@ The development of BAYJbnb followed an iterative progression, transitioning meth
 
 ## 16. Extreme Programming (XP) Core Values in Practice
 
-Throughout the development lifecycle, the engineering team adopted Extreme Programming (XP) practices, placing special emphasis on two core values: **Communication** and **Respect**.
+Throughout the development lifecycle, the engineering team adopted Extreme Programming (XP) practices, placing special emphasis on two core values: **Simplicity** and **Respect**.
 
-### Communication in Practice
-* **Multi-Channel Team Alignment**: The team maintained continuous communication across both asynchronous channels (focused discussion threads for rapid debugging and announcements) and synchronous sessions (weekly planning and retrospective video conferences with shared documentation).
-* **Collaborative Schema Reconciliation**: When independent database schemas were drafted for the Customer, Host, and Admin domains, team members conducted collaborative cross-domain pull request reviews. The team analyzed entity overlaps—such as reconciling property attributes, pricing fields, and availability schedules—collaboratively synthesizing them into a unified, normalized database model before running migrations.
-* **Early Architectural Alignment**: By authoring and reviewing UML component diagrams, deployment diagrams, and UI wireframes prior to coding, engineers established a shared mental model of system boundaries, drastically reducing rework and integration friction.
+### Simplicity in Practice
+* **Scope Restraint**: The team intentionally scoped listing media to photo uploads rather than video transcoding and streaming pipelines, keeping storage and UI workflows straightforward while satisfying property showcase requirements.
+* **Stateless UI & Lightweight Abstractions**: The frontend avoids complex client-side state stores in favor of URL-driven state and fresh API fetches on navigation. On the backend, the team chose Knex.js with raw SQL migrations over a heavy ORM, Material UI over custom CSS stylesheets, and transactional `LONGBLOB` photo persistence over a separate S3 pre-signed URL pipeline.
+* **Stateless Security & Shared Cloud Routing**: Verifying Firebase JWTs locally against Google's public x509 certificates eliminated backend session stores, and routing staging behind the shared Application Load Balancer via host-based rules avoided duplicate load balancer infrastructure.
 
 ### Respect in Practice
-* **Autonomous Domain Ownership**: Each engineer was entrusted with full ownership of a core functional domain (Customer, Host, Admin, and Foundation/Cloud). Team members respected individual design decisions within each domain while maintaining accountability for delivering functioning software.
-* **Interface Integrity & Non-Breaking Changes**: Engineers demonstrated mutual respect for each other's velocity by honoring shared API contracts, communicating schema adjustments in advance, and avoiding breaking modifications to shared utilities, middlewares, or database structures.
-* **Constructive Peer Feedback**: Code and design reviews focused objectively on functionality, security, and requirement adherence, fostering an environment where engineers supported each other through technical roadblocks without blame.
+* **Async-First Collaboration & Schedule Flexibility**: Recognizing that team members were balancing other courses, projects, and work commitments, the team did not require in-person meetings and relied primarily on asynchronous Discord communication supplemented by brief video or before-class syncs.
+* **No-Blame Rollovers & Cross-Domain Support**: Teammates communicated availability constraints openly during standups, rolled over incomplete tickets without blame, and stepped in to support cross-cutting work such as Google Maps integration and admin moderation features.
+* **Autonomous Domain Ownership & Contract Integrity**: Each engineer was entrusted with full ownership of a core functional domain (Customer, Host, Admin, and Foundation/Cloud). Team members respected individual design decisions while cross-reviewing overlapping database schemas and honoring shared API contracts to avoid breaking each other's work.
 
 ---
 
