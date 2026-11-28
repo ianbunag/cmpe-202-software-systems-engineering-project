@@ -176,8 +176,8 @@ This document tracks UI wireframes and key features for each screen.
 - **Update, Copy, or Cancel**:
   - **Edit Listing** atomically updates whitelisted property fields and replaces photos while preserving ownership, approval status, bookings, and existing availability records, then returns to `/listings/:id`.
   - **Create as New Listing** submits the edited form as a separate pending listing without altering the original, and **Cancel Edit** returns directly to `/listings/:id`.
-- **Availability Schedule Editing** *(Planned)*:
-  - Extends the form to add, update, or remove recurring weekly and date-specific availability windows alongside property details and photos.
+- **Availability Schedule Editing**:
+  - Add, update, or remove recurring weekly and date-specific availability windows alongside property details and photos.
 
 ---
 
