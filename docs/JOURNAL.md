@@ -219,3 +219,8 @@ For Sprint 6 (11/23–12/06), the team committed to 55 story points across remai
 - **John**: Finished the required documentation, implemented the Admin Listings Management page, sourced mock images and addresses for seeding the database, and enabled the production environment. Next steps are completing the database seeding scripts, verifying that all required features are implemented against the project specification, and continuing to deploy features to production as they roll out. No blockers.
 
 ### Daily Scrum #2
+
+- **Bryce**: Completed the Implement Add Review Functionality ticket and verified that all Customer functionalities are working as expected. Next steps are preparing for the final project demo and presentation. No blockers.
+- **Alex**: Verified that all Admin functionalities are working as expected across the platform. Next steps are preparing for the final project demo and presentation. No blockers.
+- **Yinlong**: Completed the Implement Host Dashboard and Analytics ticket and the Implement listing availability configuration in add and edit listing page ticket, and verified that all Host functionalities are working as expected. Next steps are preparing for the final project demo and presentation. No blockers.
+- **John**: Completed the Seed Database ticket—populating the database with mock listings, test users, reviews, and availability data—and completed cross-checking the repository and deployed application against the project specification. Next steps are preparing for the final project demo and presentation. No blockers.
