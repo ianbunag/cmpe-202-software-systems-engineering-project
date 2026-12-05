@@ -213,4 +213,9 @@ For Sprint 6 (11/23–12/06), the team committed to 55 story points across remai
 
 ### Daily Scrum #1
 
+- **Bryce**: Completed the Implement Customer Bookings Page ticket and made strong progress on the Implement Add Review Functionality ticket, which is nearing completion. Next steps are finishing the Implement Add Review Functionality ticket and verifying customer workflows against the project specification. No blockers.
+- **Alex**: Completed the Implement Admin Approvals Queue ticket. Next steps are cross-checking the repository and administrative features against the project specification in preparation for the final demo. No blockers.
+- **Yinlong**: Busy with another project this week. Next steps are completing his remaining Host tickets—Implement Host Dashboard and Analytics and Implement listing availability configuration in add and edit listing page—during the remainder of Sprint 6. No blockers.
+- **John**: Finished the required documentation, implemented the Admin Listings Management page, sourced mock images and addresses for seeding the database, and enabled the production environment. Next steps are completing the database seeding scripts, verifying that all required features are implemented against the project specification, and continuing to deploy features to production as they roll out. No blockers.
+
 ### Daily Scrum #2
