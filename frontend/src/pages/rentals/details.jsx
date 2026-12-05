@@ -12,6 +12,7 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
+import Rating from '@mui/material/Rating';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import {CircularProgressBar} from '../../components/loading-wrapper.jsx';
@@ -109,7 +110,10 @@ export function RentalDetails({rental, stay, photoActions = null, sidebar = null
                 {operatingHours && ` · Host available ${formatTime(operatingHours.start)} – ${formatTime(operatingHours.end)}`}
             </Section>
             <Section title="Available booking times">{bookingTimes ?? bookingTimesText(rental, stay)}</Section>
-            <Section title="Reviews and ratings">{ratingLabel(rental)}</Section>
+            <Section title="Reviews and ratings">
+                <Typography>{ratingLabel(rental)}</Typography>
+                <ReviewList reviews={rental.reviews ?? []}/>
+            </Section>
         </Stack>
     );
 }
@@ -199,6 +203,27 @@ function Section({title, children}) {
                 <Box>{children}</Box>
             )}
         </Box>
+    );
+}
+
+function ReviewList({reviews}) {
+    if (!reviews.length) return null;
+
+    return (
+        <Stack component="ul" spacing={2} sx={{listStyle: 'none', p: 0, m: 0, mt: 2}}>
+            {reviews.map((review) => (
+                <Box component="li" key={review.id} sx={{borderTop: 1, borderColor: 'divider', pt: 2}}>
+                    <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
+                        <Typography sx={{fontWeight: 700}}>{review.reviewerName}</Typography>
+                        <Rating value={review.rating} readOnly size="small" aria-label={`${review.rating} out of 5 stars`}/>
+                        <Typography variant="body2" color="text.secondary">
+                            {formatStayDate(review.createdAt.slice(0, 10))}
+                        </Typography>
+                    </Stack>
+                    <Typography sx={{whiteSpace: 'pre-line', mt: 0.5}}>{review.comment}</Typography>
+                </Box>
+            ))}
+        </Stack>
     );
 }
 

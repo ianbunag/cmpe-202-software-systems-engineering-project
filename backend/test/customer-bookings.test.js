@@ -4,14 +4,15 @@ import {test} from 'node:test';
 import express from 'express';
 import errorHandler from '../middlewares/error-handler.js';
 import {createCustomerRouter} from '../routes/customer.js';
-import {BOOK_OUTCOMES, bookingStatus, CANCEL_OUTCOMES, toBooking} from '../services/bookings.js';
+import {BOOK_OUTCOMES, bookingStatus, CANCEL_OUTCOMES, REVIEW_OUTCOMES, toBooking} from '../services/bookings.js';
 import {validateBookingRequest} from '../utils/booking-input.js';
+import {validateReviewRequest} from '../utils/review-input.js';
 
 const TODAY = '2026-11-25';
 const BOOKING = {
     id: '31', listing: {id: '13', name: 'Loft', city: 'San Jose', state: 'CA', isListed: true},
     checkInDate: '2026-12-01', checkOutDate: '2026-12-03', canceledOn: null,
-    guests: 2, totalCostCents: 17800, status: 'upcoming', canCancel: true,
+    guests: 2, totalCostCents: 17800, status: 'upcoming', canCancel: true, review: null, canReview: false,
 };
 
 async function fixture(t, bookings = {}) {
@@ -41,6 +42,10 @@ async function fixture(t, bookings = {}) {
                 calls.push({userId, stay, today});
                 return {outcome: BOOK_OUTCOMES.booked, booking: BOOKING};
             },
+            reviewBooking: async (database, userId, bookingId, review, today) => {
+                calls.push({userId, bookingId, review, today});
+                return bookingId === '31' ? {outcome: REVIEW_OUTCOMES.reviewed, booking: REVIEWED} : {outcome: REVIEW_OUTCOMES.notFound};
+            },
             ...bookings,
         },
     }));
@@ -56,7 +61,8 @@ async function fixture(t, bookings = {}) {
     });
     const cancel = (id, body = {canceled: true}, options = {}) => request(`/bookings/${id}`, {method: 'PATCH', body, ...options});
     const book = (body, options = {}) => request('/bookings', {method: 'POST', body, ...options});
-    return {request, cancel, book, calls};
+    const review = (id, body, options = {}) => request(`/bookings/${id}/review`, {method: 'POST', body, ...options});
+    return {request, cancel, book, review, calls};
 }
 
 test('lists only the signed-in customer\'s bookings using the UTC date', async (t) => {
@@ -220,4 +226,102 @@ test('validates booking input with check-in after today', () => {
     assert.ok(validateBookingRequest({...BOOK_BODY, checkInTime: '25:00'}, today).errors.checkInTime);
     assert.ok(validateBookingRequest({listingId: '13'}, today).errors.nights);
     assert.ok(validateBookingRequest(null, today).errors.body);
+});
+
+const REVIEW_BODY = {rating: 4, comment: 'Quiet street and a comfy bed.'};
+const REVIEWED = {
+    ...BOOKING, checkInDate: '2026-11-20', checkOutDate: '2026-11-22', status: 'past', canCancel: false,
+    review: {...REVIEW_BODY, createdAt: '2026-11-25T10:00:00.000Z'}, canReview: false,
+};
+
+test('reviews an owned booking with the user id from the token and a trimmed comment', async (t) => {
+    const {review, calls} = await fixture(t);
+    const response = await review('31', {...REVIEW_BODY, comment: `  ${REVIEW_BODY.comment}\n`});
+    assert.equal(response.status, 201);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store');
+    assert.deepEqual(await response.json(), {success: true, booking: REVIEWED});
+    assert.deepEqual(calls, [{userId: 7, bookingId: '31', review: REVIEW_BODY, today: TODAY}]);
+});
+
+test('rejects review payloads with bad fields before querying', async (t) => {
+    const {review, calls} = await fixture(t);
+    const invalid = [
+        {comment: 'Nice'},
+        {...REVIEW_BODY, rating: 0},
+        {...REVIEW_BODY, rating: 6},
+        {...REVIEW_BODY, rating: 4.5},
+        {...REVIEW_BODY, rating: '4'},
+        {...REVIEW_BODY, comment: '   '},
+        {...REVIEW_BODY, comment: 42},
+        {...REVIEW_BODY, comment: 'x'.repeat(2001)},
+        {...REVIEW_BODY, userId: 3},
+        {...REVIEW_BODY, listingId: '13'},
+        [REVIEW_BODY],
+        null,
+    ];
+    for (const body of invalid) {
+        assert.equal((await review('31', body)).status, 400, JSON.stringify(body));
+    }
+    assert.equal((await review('31', undefined)).status, 400);
+    assert.equal(calls.length, 0);
+});
+
+test('returns the same 404 for unknown, other customers\', and malformed bookings when reviewing', async (t) => {
+    const {review, calls} = await fixture(t);
+    const responses = await Promise.all(['99', '0', 'abc', '-1'].map((id) => review(id, REVIEW_BODY)));
+    assert.deepEqual(responses.map(({status}) => status), [404, 404, 404, 404]);
+    assert.deepEqual(calls.map(({bookingId}) => bookingId), ['99']);
+});
+
+test('returns 409 for duplicate and ineligible reviews', async (t) => {
+    const outcomes = {'31': REVIEW_OUTCOMES.alreadyReviewed, '32': REVIEW_OUTCOMES.notEligible};
+    const {review} = await fixture(t, {
+        reviewBooking: async (database, userId, bookingId) => ({outcome: outcomes[bookingId], booking: BOOKING}),
+    });
+    const duplicate = await review('31', REVIEW_BODY);
+    assert.equal(duplicate.status, 409);
+    assert.match((await duplicate.json()).message, /already reviewed/);
+    const ineligible = await review('32', REVIEW_BODY);
+    assert.equal(ineligible.status, 409);
+    assert.match((await ineligible.json()).message, /Only completed stays/);
+});
+
+test('rejects other roles and hides review failures', async (t) => {
+    const {review, calls} = await fixture(t, {reviewBooking: async () => {throw Object.assign(new Error('INSERT INTO review'), {code: 'ER_FAKE'});}});
+    assert.equal((await review('31', REVIEW_BODY, {token: 'host'})).status, 403);
+    assert.equal(calls.length, 0);
+    t.mock.method(console, 'error', () => {});
+    const failed = await review('31', REVIEW_BODY);
+    assert.equal(failed.status, 500);
+    assert.doesNotMatch(await failed.text(), /INSERT|ER_FAKE/);
+});
+
+test('allows a review only for a completed, listed, unreviewed stay', () => {
+    const row = {
+        booking_id: 31, listing_id: 13, listing_name: 'Loft', listing_city: 'San Jose', listing_state: 'CA',
+        listing_visible: 1, check_in_date: '2026-11-20', check_out_date: '2026-11-22',
+        number_of_guests: 2, cost_cents: '17800', canceled_on: null, review_rating: null,
+    };
+    assert.equal(toBooking(row, TODAY).canReview, true);
+    // Check-out today means the stay is over.
+    assert.equal(toBooking({...row, check_out_date: TODAY}, TODAY).canReview, true);
+    assert.equal(toBooking({...row, check_out_date: '2026-11-26'}, TODAY).canReview, false);
+    assert.equal(toBooking({...row, canceled_on: new Date('2026-11-19T00:00:00Z')}, TODAY).canReview, false);
+    assert.equal(toBooking({...row, listing_visible: 0}, TODAY).canReview, false);
+
+    const reviewed = toBooking({
+        ...row, review_rating: 5, review_comment: 'Great', review_created_at: new Date('2026-11-23T08:00:00Z'),
+    }, TODAY);
+    assert.equal(reviewed.canReview, false);
+    assert.deepEqual(reviewed.review, {rating: 5, comment: 'Great', createdAt: '2026-11-23T08:00:00.000Z'});
+});
+
+test('validates review input', () => {
+    assert.deepEqual(validateReviewRequest({rating: 5, comment: ' Lovely '}), {review: {rating: 5, comment: 'Lovely'}, errors: {}});
+    assert.deepEqual(validateReviewRequest({rating: 1, comment: 'x'.repeat(2000)}).review.comment.length, 2000);
+    assert.match(validateReviewRequest({rating: 3, comment: 'x'.repeat(2001)}).errors.comment, /2000/);
+    assert.ok(validateReviewRequest({comment: 'ok'}).errors.rating);
+    assert.ok(validateReviewRequest({rating: 3}).errors.comment);
+    assert.ok(validateReviewRequest({rating: 3, comment: 'ok', bookingId: '1'}).errors.bookingId);
+    assert.ok(validateReviewRequest('rating=5').errors.body);
 });

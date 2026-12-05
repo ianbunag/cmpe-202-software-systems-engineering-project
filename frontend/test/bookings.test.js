@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
     bookingRequestPath, cancelFailureMessage, CANCEL_REQUEST_BODY, groupBookings, nightsBetween, pluralize, rentalPath,
-    statusLabel, bookFailureMessage, toBookingRequest,
+    statusLabel, bookFailureMessage, toBookingRequest, reviewFailureMessage, reviewFormError, reviewRequestPath,
+    toReviewRequest,
 } from '../src/pages/bookings/bookings.js';
 
 function booking(id, checkInDate, status) {
@@ -68,4 +69,28 @@ test('explains booking failures from the server response', () => {
     assert.equal(bookFailureMessage(409, {message: 'These dates are no longer available.'}), 'These dates are no longer available.');
     assert.equal(bookFailureMessage(400, {message: 'Please correct', errors: {checkInDate: 'Choose a check-in date after today.'}}), 'Choose a check-in date after today.');
     assert.equal(bookFailureMessage(500, {message: 'SQL error'}), 'The booking could not be created. Please try again.');
+});
+
+test('builds review paths only for well-formed booking ids', () => {
+    assert.equal(reviewRequestPath('31'), '/customer/bookings/31/review');
+    for (const id of ['0', 'abc', '../1', '', undefined]) assert.equal(reviewRequestPath(id), null);
+});
+
+test('sends only the rating and trimmed comment', () => {
+    assert.deepEqual(toReviewRequest({rating: 4, comment: '  Great stay \n', extra: true}), {rating: 4, comment: 'Great stay'});
+});
+
+test('checks the review form before submitting', () => {
+    assert.equal(reviewFormError({rating: 5, comment: 'Lovely'}), null);
+    assert.match(reviewFormError({rating: null, comment: 'Lovely'}), /rating/);
+    assert.match(reviewFormError({rating: 3, comment: '   '}), /few words/);
+    assert.match(reviewFormError({rating: 3, comment: 'x'.repeat(2001)}), /2000/);
+    assert.equal(reviewFormError({rating: 3, comment: ` ${'x'.repeat(2000)} `}), null);
+});
+
+test('explains review failures from the server response', () => {
+    assert.match(reviewFailureMessage(404), /could not be found/);
+    assert.equal(reviewFailureMessage(409, {message: 'You have already reviewed this stay.'}), 'You have already reviewed this stay.');
+    assert.equal(reviewFailureMessage(400, {errors: {rating: 'Choose a rating from 1 to 5 stars.'}}), 'Choose a rating from 1 to 5 stars.');
+    assert.match(reviewFailureMessage(500), /could not be saved/);
 });

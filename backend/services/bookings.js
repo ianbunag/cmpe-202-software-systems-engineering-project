@@ -4,6 +4,7 @@ import {datesOfStay, findBookingConflicts, findSchedules, resolveRentalStay, vis
 const BOOKING_COLUMNS = [
     'booking.booking_id', 'booking.listing_id', 'booking.number_of_guests', 'booking.cost_cents', 'booking.canceled_on',
     'listing.name as listing_name', 'listing.city as listing_city', 'listing.state as listing_state',
+    'review.rating as review_rating', 'review.comment as review_comment', 'review.created_at as review_created_at',
 ];
 
 export const CANCEL_OUTCOMES = Object.freeze({
@@ -11,6 +12,13 @@ export const CANCEL_OUTCOMES = Object.freeze({
     notFound: 'not_found',
     alreadyCanceled: 'already_canceled',
     notActive: 'not_active',
+});
+
+export const REVIEW_OUTCOMES = Object.freeze({
+    reviewed: 'reviewed',
+    notFound: 'not_found',
+    alreadyReviewed: 'already_reviewed',
+    notEligible: 'not_eligible',
 });
 
 export const BOOK_OUTCOMES = Object.freeze({
@@ -78,6 +86,32 @@ export async function cancelBooking(database, userId, bookingId, today) {
     });
 }
 
+// The booking row is locked so two submissions for one stay cannot both pass the duplicate check.
+export async function reviewBooking(database, userId, bookingId, review, today) {
+    return database.transaction(async (transaction) => {
+        const ownBooking = {'booking.booking_id': bookingId, 'booking.user_id': userId};
+        const locked = await transaction('booking')
+            .where({booking_id: bookingId, user_id: userId})
+            .forUpdate()
+            .first('booking_id', 'listing_id');
+        if (!locked) return {outcome: REVIEW_OUTCOMES.notFound};
+
+        const current = toBooking(await bookingQuery(transaction).where(ownBooking).first(), today);
+        if (current.review) return {outcome: REVIEW_OUTCOMES.alreadyReviewed, booking: current};
+        if (!current.canReview) return {outcome: REVIEW_OUTCOMES.notEligible, booking: current};
+
+        await transaction('review').insert({
+            booking_id: locked.booking_id,
+            listing_id: locked.listing_id,
+            user_id: userId,
+            rating: review.rating,
+            comment: review.comment,
+        });
+        const updated = await bookingQuery(transaction).where(ownBooking).first();
+        return {outcome: REVIEW_OUTCOMES.reviewed, booking: toBooking(updated, today)};
+    });
+}
+
 // Dates are compared as YYYY-MM-DD strings; "today" is the server's UTC date, like rental search.
 export function bookingStatus({checkInDate, checkOutDate, canceledOn}, today) {
     if (canceledOn) return 'canceled';
@@ -93,6 +127,9 @@ export function toBooking(row, today) {
         canceledOn: row.canceled_on ? new Date(row.canceled_on).toISOString() : null,
     };
     const status = bookingStatus(dates, today);
+    // Removed or unapproved listings have no public details page to link to or show reviews on.
+    const isListed = Boolean(Number(row.listing_visible));
+    const review = toReview(row);
 
     return {
         id: String(row.booking_id),
@@ -101,20 +138,31 @@ export function toBooking(row, today) {
             name: row.listing_name,
             city: row.listing_city,
             state: row.listing_state,
-            // Removed or unapproved listings have no public details page to link to.
-            isListed: Boolean(Number(row.listing_visible)),
+            isListed,
         },
         ...dates,
         guests: Number(row.number_of_guests),
         totalCostCents: Number(row.cost_cents),
         status,
         canCancel: status === 'upcoming',
+        review,
+        canReview: status === 'past' && isListed && !review,
+    };
+}
+
+function toReview(row) {
+    if (row.review_rating === null || row.review_rating === undefined) return null;
+    return {
+        rating: Number(row.review_rating),
+        comment: row.review_comment,
+        createdAt: new Date(row.review_created_at).toISOString(),
     };
 }
 
 function bookingQuery(database) {
     return database('booking')
         .join('listing', 'listing.listing_id', 'booking.listing_id')
+        .leftJoin('review', 'review.booking_id', 'booking.booking_id')
         .select(
             ...BOOKING_COLUMNS,
             database.raw("DATE_FORMAT(booking.check_in_date, '%Y-%m-%d') AS check_in_date"),
