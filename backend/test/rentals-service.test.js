@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
-    costRating, datesOfStay, resolveDayWindows, resolveRentalStay, resolveStayAvailability, subtractWindows,
+    costRating, datesOfStay, resolveDayWindows, resolveRentalStay, resolveStayAvailability, subtractWindows, toPublicReview,
+    toRatingSummary,
 } from '../services/rentals.js';
 
 const LISTING = {operating_hours_start: null, operating_hours_end: null};
@@ -84,4 +85,15 @@ test('check-in time must fall in an open window and operating hours', () => {
     assert.equal(resolveStayAvailability(LISTING, schedule, dates, '22:00:00').scheduleOpen, false);
     assert.equal(resolveStayAvailability(staffed, schedule, dates, '09:30:00').scheduleOpen, false);
     assert.deepEqual(resolveStayAvailability(LISTING, schedule, dates).availableTimes, [{start: '09:00:00', end: '21:00:00'}]);
+});
+
+test('summarizes ratings to one decimal place', () => {
+    assert.deepEqual(toRatingSummary({rating: '4.3333', review_count: 3}), {rating: 4.3, reviewCount: 3});
+    assert.deepEqual(toRatingSummary({rating: 5, review_count: '1'}), {rating: 5, reviewCount: 1});
+});
+
+test('shows only the reviewer\'s first name in public reviews', () => {
+    const row = {review_id: 8, rating: 4, comment: 'Cozy', created_at: new Date('2026-11-23T08:00:00Z'), reviewer_name: '  Ada  M. Lovelace'};
+    assert.deepEqual(toPublicReview(row), {id: '8', rating: 4, comment: 'Cozy', reviewerName: 'Ada', createdAt: '2026-11-23T08:00:00.000Z'});
+    assert.equal(toPublicReview({...row, reviewer_name: ' '}).reviewerName, 'Guest');
 });

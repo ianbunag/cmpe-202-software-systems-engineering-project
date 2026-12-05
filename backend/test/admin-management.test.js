@@ -102,6 +102,7 @@ function createInMemoryBookingDb() {
         const nulls = [];
         const builder = {
             join() {return builder;},
+            leftJoin() {return builder;},
             select() {return builder;},
             orderBy() {return builder;},
             forUpdate() {return builder;},

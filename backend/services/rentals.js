@@ -5,6 +5,7 @@ export const MAX_RESULTS = 50;
 const MAX_CANDIDATES = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const COST_RATING_BANDS = [10000, 20000, 35000];
+const MAX_REVIEWS = 50;
 
 export const LISTING_COLUMNS = [
     'listing_id', 'name', 'description', 'amenities',
@@ -31,15 +32,17 @@ export async function searchRentals(database, search) {
 
     const listingIds = listings.map(({listing_id}) => listing_id);
     const stayDates = datesOfStay(search.checkInDate, search.nights);
-    const [availability, conflicts, bookingCounts, photos] = await Promise.all([
+    const [availability, conflicts, bookingCounts, photos, ratings] = await Promise.all([
         findSchedules(database, listingIds, stayDates),
         findBookingConflicts(database, listingIds, search),
         countBookings(database, listingIds),
         findPhotoIds(database, listingIds),
+        summarizeReviews(database, listingIds),
     ]);
 
     const conflicted = new Set(conflicts.map(({listing_id}) => String(listing_id)));
     const counts = new Map(bookingCounts.map(({listing_id, count}) => [String(listing_id), Number(count)]));
+    const ratingsById = new Map(ratings.map((row) => [String(row.listing_id), toRatingSummary(row)]));
     const rentals = listings.map((listing) => {
         const id = String(listing.listing_id);
         const schedule = availability.filter((row) => String(row.listing_id) === id);
@@ -48,6 +51,7 @@ export async function searchRentals(database, search) {
             hasBookingConflict: conflicted.has(id),
             timesBooked: counts.get(id) ?? 0,
             photoIds: photos.filter((photo) => String(photo.listing_id) === id).map(({photo_id}) => String(photo_id)),
+            ...ratingsById.get(id),
         });
     });
 
@@ -59,17 +63,19 @@ export async function findRental(database, listingId, stay) {
     if (!listing) return null;
 
     const listingIds = [listing.listing_id];
-    const [schedule, conflicts, bookingCounts, photos] = await Promise.all([
+    const [schedule, conflicts, bookingCounts, photos, reviewDetails] = await Promise.all([
         stay ? findSchedules(database, listingIds, datesOfStay(stay.checkInDate, stay.nights)) : [],
         stay ? findBookingConflicts(database, listingIds, stay) : [],
         countBookings(database, listingIds),
         findPhotoIds(database, listingIds),
+        findReviewDetails(database, listing.listing_id),
     ]);
 
     return toRental(listing, stay, {
         ...resolveRentalStay(listing, schedule, stay, conflicts.length > 0),
         timesBooked: Number(bookingCounts[0]?.count ?? 0),
         photoIds: photos.map(({photo_id}) => String(photo_id)),
+        ...reviewDetails,
     });
 }
 
@@ -180,6 +186,49 @@ function countBookings(database, listingIds) {
         .groupBy('listing_id');
 }
 
+// Loads the rating summary and newest reviews shown on a rental details page.
+export async function findReviewDetails(database, listingId) {
+    const [ratings, reviews] = await Promise.all([
+        summarizeReviews(database, [listingId]),
+        findReviews(database, listingId),
+    ]);
+    return {...(ratings[0] && toRatingSummary(ratings[0])), reviews: reviews.map(toPublicReview)};
+}
+
+// The aggregate is computed on read so it can never drift from the stored reviews.
+function summarizeReviews(database, listingIds) {
+    return database('review')
+        .select('listing_id')
+        .avg({rating: 'rating'})
+        .count({review_count: '*'})
+        .whereIn('listing_id', listingIds)
+        .groupBy('listing_id');
+}
+
+function findReviews(database, listingId) {
+    return database('review')
+        .join('app_user', 'app_user.user_id', 'review.user_id')
+        .select('review.review_id', 'review.rating', 'review.comment', 'review.created_at', 'app_user.name as reviewer_name')
+        .where('review.listing_id', listingId)
+        .orderBy([{column: 'review.created_at', order: 'desc'}, {column: 'review.review_id', order: 'desc'}])
+        .limit(MAX_REVIEWS);
+}
+
+export function toRatingSummary({rating, review_count}) {
+    return {rating: Math.round(Number(rating) * 10) / 10, reviewCount: Number(review_count)};
+}
+
+// Only the reviewer's first name is public so guests' full names and emails stay private.
+export function toPublicReview(row) {
+    return {
+        id: String(row.review_id),
+        rating: Number(row.rating),
+        comment: row.comment,
+        reviewerName: String(row.reviewer_name ?? '').trim().split(/\s+/)[0] || 'Guest',
+        createdAt: new Date(row.created_at).toISOString(),
+    };
+}
+
 function findPhotoIds(database, listingIds) {
     return database('listing_photo')
         .select('photo_id', 'listing_id')
@@ -187,7 +236,9 @@ function findPhotoIds(database, listingIds) {
         .orderBy([{column: 'listing_id'}, {column: 'display_order'}, {column: 'photo_id'}]);
 }
 
-export function toRental(listing, search, {availableTimes, scheduleOpen, hasBookingConflict, timesBooked, photoIds}) {
+export function toRental(listing, search, {
+    availableTimes, scheduleOpen, hasBookingConflict, timesBooked, photoIds, rating = null, reviewCount = 0, reviews = [],
+}) {
     const id = String(listing.listing_id);
     const costCents = Number(listing.cost_cents);
     const hasOperatingHours = listing.operating_hours_start && listing.operating_hours_end;
@@ -217,10 +268,10 @@ export function toRental(listing, search, {availableTimes, scheduleOpen, hasBook
         availableTimes,
         isAvailable: scheduleOpen && !hasBookingConflict,
         timesBooked,
-        // Reviews are not stored yet; these placeholders keep the response shape stable.
-        rating: null,
-        reviewCount: 0,
-        reviews: [],
+        rating,
+        reviewCount,
+        // Search results carry only the summary; the details page lists the reviews.
+        reviews,
     };
 }
 

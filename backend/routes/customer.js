@@ -1,10 +1,13 @@
 import {Router} from 'express';
 import knex from '../database.js';
 import requireAuth from '../middlewares/auth.js';
-import {BOOK_OUTCOMES, CANCEL_OUTCOMES, cancelBooking, createBooking, listBookings} from '../services/bookings.js';
+import {
+    BOOK_OUTCOMES, CANCEL_OUTCOMES, REVIEW_OUTCOMES, cancelBooking, createBooking, listBookings, reviewBooking,
+} from '../services/bookings.js';
 import {findRental, findRentalPhoto, searchRentals} from '../services/rentals.js';
 import {validateBookingRequest} from '../utils/booking-input.js';
 import {sendNotFound} from '../utils/http-responses.js';
+import {validateReviewRequest} from '../utils/review-input.js';
 import {formatDate, validateRentalSearch, validateRentalStay} from '../utils/rental-search-input.js';
 
 const ID_PATTERN = /^[1-9]\d{0,19}$/;
@@ -15,12 +18,16 @@ const BOOK_CONFLICTS = {
     [BOOK_OUTCOMES.datesTaken]: 'These dates are no longer available. Choose different dates.',
     [BOOK_OUTCOMES.scheduleClosed]: 'The host is not accepting check-ins for these dates or this time.',
 };
+const REVIEW_CONFLICTS = {
+    [REVIEW_OUTCOMES.alreadyReviewed]: 'You have already reviewed this stay.',
+    [REVIEW_OUTCOMES.notEligible]: 'Only completed stays at rentals that are still listed can be reviewed.',
+};
 
 export function createCustomerRouter({
     database = knex,
     authenticate = requireAuth(['customer']),
     rentals = {searchRentals, findRental, findRentalPhoto},
-    bookings = {listBookings, cancelBooking, createBooking},
+    bookings = {listBookings, cancelBooking, createBooking, reviewBooking},
     today = () => new Date(),
 } = {}) {
     const router = Router();
@@ -128,6 +135,24 @@ export function createCustomerRouter({
         } catch (error) {
             console.error('Booking cancellation failed:', error.code || error.name);
             return next(publicError('The booking could not be canceled. Please try again.'));
+        }
+    });
+
+    // Like cancellation, other customers' bookings share the 404 so IDs cannot be probed.
+    router.post('/bookings/:bookingId/review', async (req, res, next) => {
+        res.set('Cache-Control', 'private, no-store');
+        const {bookingId} = req.params;
+        if (!ID_PATTERN.test(bookingId) || !req.user?.userId) return sendNotFound(res, 'Booking not found.');
+        const {review, errors} = validateReviewRequest(req.body);
+        if (!review) return res.status(400).json({success: false, message: 'Please correct the review details.', errors});
+        try {
+            const {outcome, booking} = await bookings.reviewBooking(database, req.user.userId, bookingId, review, utcToday(today()));
+            if (outcome === REVIEW_OUTCOMES.notFound) return sendNotFound(res, 'Booking not found.');
+            if (REVIEW_CONFLICTS[outcome]) return res.status(409).json({success: false, message: REVIEW_CONFLICTS[outcome], booking});
+            return res.status(201).json({success: true, booking});
+        } catch (error) {
+            console.error('Review creation failed:', error.code || error.name);
+            return next(publicError('The review could not be saved. Please try again.'));
         }
     });
 
