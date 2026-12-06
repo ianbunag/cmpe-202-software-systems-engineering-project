@@ -147,12 +147,17 @@ This document tracks UI wireframes and key features for each screen.
 
 ### Key Features
 
-- **Host Property Directory**:
-  - Displays the authenticated host's listings with key property details and clear status indicators when a listing is pending admin approval or was removed by an administrator.
-  - Includes address/name search, status filters, pagination, exact nightly pricing, capacity, and last update. Removal labels distinguish the host, admin, and unknown historical sources after the removal-source migration is applied.
+- **Host Property Directory & Navigation**:
+  - Displays all properties owned by the authenticated host (ordered by most recently updated), with quick header links to **Dashboard** and **New Listing**.
+  - Each card shows the property name, color-coded status badge, full address, exact nightly rate, maximum guest capacity, and last updated timestamp.
+- **Search, Status Filtering & Pagination**:
+  - Filters properties in real time by name or address (street, city, state, ZIP code) and by status (`All statuses`, `Approved`, `Pending admin approval`, `Removed`), with live matching counts, distinct empty states, and 10-per-page pagination.
+- **Status & Removal Attribution**:
+  - Clearly distinguishes `Approved`, `Pending admin approval`, and removed properties (`Removed by you`, `Removed by admin`, or `Removed — source unknown` for historical records).
 - **Quick Listing Actions**:
-  - Provides **Edit** (navigating to `/listings/:id`) and **Remove** actions per property so hosts can inspect, update, or soft-delete their offerings.
-  - Removed properties remain visible with disabled actions. Removal requires confirmation and preserves existing reservations.
+  - Provides **Edit** (opening the listing details view) and **Remove** actions per active or pending property.
+  - Clicking **Remove** opens a blocking confirmation dialog that soft-deletes the property, shows a confirmation banner noting existing bookings are preserved, and refreshes the directory.
+  - Removed properties remain visible in the directory with both **Edit** and **Remove** disabled.
 
 ---
 
@@ -163,9 +168,9 @@ This document tracks UI wireframes and key features for each screen.
 - **Ownership-Aware Property Preview**:
   - Displays any non-deleted listing (including pending submissions) to authenticated hosts with an explicit ownership banner (`You own this listing` vs. `You are viewing someone else's listing`), photo gallery, description, amenities, map location, contact info, hours, and configured availability windows.
 - **Owner Moderation Actions**:
-  - Property owners see **Edit Listing** (opening the edit form at `/listings/:id/edit`) and **Delete Listing** (opening a blocking confirmation modal that soft-deletes the listing while preserving booking history).
+  - Property owners see **Edit Listing** (opening the edit form) and **Delete Listing** (opening a blocking confirmation modal that soft-deletes the listing while preserving booking history).
 - **Non-Owner Guest Switch**:
-  - Hosts viewing another host's property see a **Login as Guest to Book** action that signs out and routes to `/login` instead of exposing edit or delete controls.
+  - Hosts viewing another host's property see a **Login as Guest to Book** action that signs out and routes to the sign-in page instead of exposing edit or delete controls.
 
 ---
 
@@ -176,8 +181,8 @@ This document tracks UI wireframes and key features for each screen.
 - **Owner-Only Prefill & Photo Integrity**:
   - Verifies listing ownership before loading existing fields (including exact pricing, second-precision times, and map coordinates) and downloads all stored photos before enabling edits so a failed image fetch never silently drops photos on save.
 - **Update, Copy, or Cancel**:
-  - **Edit Listing** atomically updates whitelisted property fields and replaces photos/calendar while preserving ownership, approval status, and confirmed bookings, then returns to `/listings/:id`.
-  - **Create as New Listing** copies the edited fields, photos, and calendar into a separate pending listing without altering the original or copying bookings, and **Cancel Edit** returns directly to `/listings/:id`.
+  - **Edit Listing** atomically updates whitelisted property fields and replaces photos/calendar while preserving ownership, approval status, and confirmed bookings, then returns to the listing details page.
+  - **Create as New Listing** copies the edited fields, photos, and calendar into a separate pending listing without altering the original or copying bookings, and **Cancel Edit** returns directly to the listing details page.
 - **Availability Schedule Editing**:
   - Prefill and edit recurring weekly/date-specific Available and Blocked windows alongside property details/photos. Matching weekly rows regroup into one window with multiple weekdays selected. Date overrides replace the weekly day; blocks subtract from open windows. Explicitly clearing all rows closes the calendar without canceling reservations.
 
