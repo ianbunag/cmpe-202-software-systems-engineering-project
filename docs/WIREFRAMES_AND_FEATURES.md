@@ -125,7 +125,7 @@ This document tracks UI wireframes and key features for each screen.
 - **Location and Address Resolution**: Location lookup resolving street, city, state, postal code, and geographic map coordinates.
 - **Host Contact Information**: Primary host phone number and optional contact email address for guest communication.
 - **Operating Hours and Arrival Windows**: Optional daily host operating schedule alongside mandatory check-in and check-out arrival times.
-- **Availability Schedule Configuration**: Configure multiple recurring weekly or date-specific availability windows during listing creation so the property can be booked once approved.
+- **Availability Schedule Configuration**: Add weekly or date-specific Available/Blocked windows with start/end times or All day. Weekly windows support multiple weekday checkboxes sharing the same hours. Frontend/backend validation prevents overlapping windows of the same type and invalid targets/times. Empty calendars remain closed with a warning. Schedules save atomically with the property and photos so the configured property can be booked once approved.
 
 ---
 
@@ -137,7 +137,7 @@ This document tracks UI wireframes and key features for each screen.
   - Filters host performance metrics across `30`, `60`, and `90`-day windows.
   - Breaks down rental and booking metrics by zip code across the host's own properties.
 - **Aggregate Host Analytics**:
-  - Summarizes aggregate rental and booking performance scoped exclusively to the authenticated host's listings.
+  - Summarizes owned inventory by approval/removal status, occupied/reserved nights, and current/upcoming reservation counts, with a ZIP breakdown. Listing counts describe current inventory; night metrics use labeled past/future UTC windows.
 - **Current & Upcoming Bookings Feed**:
   - Displays current and upcoming reservations with customer details, continuing to surface upcoming bookings even if a listing was removed by an administrator.
 
@@ -149,8 +149,10 @@ This document tracks UI wireframes and key features for each screen.
 
 - **Host Property Directory**:
   - Displays the authenticated host's listings with key property details and clear status indicators when a listing is pending admin approval or was removed by an administrator.
+  - Includes address/name search, status filters, pagination, exact nightly pricing, capacity, and last update. Removal labels distinguish the host, admin, and unknown historical sources after the removal-source migration is applied.
 - **Quick Listing Actions**:
   - Provides **Edit** (navigating to `/listings/:id`) and **Remove** actions per property so hosts can inspect, update, or soft-delete their offerings.
+  - Removed properties remain visible with disabled actions. Removal requires confirmation and preserves existing reservations.
 
 ---
 
@@ -174,10 +176,10 @@ This document tracks UI wireframes and key features for each screen.
 - **Owner-Only Prefill & Photo Integrity**:
   - Verifies listing ownership before loading existing fields (including exact pricing, second-precision times, and map coordinates) and downloads all stored photos before enabling edits so a failed image fetch never silently drops photos on save.
 - **Update, Copy, or Cancel**:
-  - **Edit Listing** atomically updates whitelisted property fields and replaces photos while preserving ownership, approval status, bookings, and existing availability records, then returns to `/listings/:id`.
-  - **Create as New Listing** submits the edited form as a separate pending listing without altering the original, and **Cancel Edit** returns directly to `/listings/:id`.
+  - **Edit Listing** atomically updates whitelisted property fields and replaces photos/calendar while preserving ownership, approval status, and confirmed bookings, then returns to `/listings/:id`.
+  - **Create as New Listing** copies the edited fields, photos, and calendar into a separate pending listing without altering the original or copying bookings, and **Cancel Edit** returns directly to `/listings/:id`.
 - **Availability Schedule Editing**:
-  - Add, update, or remove recurring weekly and date-specific availability windows alongside property details and photos.
+  - Prefill and edit recurring weekly/date-specific Available and Blocked windows alongside property details/photos. Matching weekly rows regroup into one window with multiple weekdays selected. Date overrides replace the weekly day; blocks subtract from open windows. Explicitly clearing all rows closes the calendar without canceling reservations.
 
 ---
 

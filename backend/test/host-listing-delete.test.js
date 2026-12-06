@@ -39,7 +39,8 @@ test('deletion atomically scopes the update to its current owner and preserves h
     assert.equal(state.listing.host_id, '42');
     assert.equal(state.listing.approved_on, '2026-01-01');
     assert.deepEqual(state.updates[0].filters, [['listing_id', '123'], ['host_id', 42], ['deleted_on', null]]);
-    assert.deepEqual(Object.keys(state.updates[0].values).sort(), ['deleted_on', 'updated_at']);
+    assert.equal(state.listing.deleted_by_role, 'host');
+    assert.deepEqual(Object.keys(state.updates[0].values).sort(), ['deleted_by_role', 'deleted_on', 'updated_at']);
     assert.equal(state.history.booking.length, 1);
     assert.equal(state.history.listing_photo.length, 1);
     assert.equal(state.history.listing_availability.length, 1);

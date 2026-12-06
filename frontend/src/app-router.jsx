@@ -1,6 +1,7 @@
 import {BrowserRouter, Route, Routes} from 'react-router';
 import GuardedPage from './components/guarded-page.jsx';
-import PlaceholderPage from './components/placeholder-page.jsx';
+import HostDashboardPage from './pages/host/index.jsx';
+import MyListingsPage from './pages/listings/index.jsx';
 import CompanyDetailsPage from './pages/company-details.jsx';
 import LandingPage from './pages/landing/index.jsx';
 import RootLayout from './layouts/root-layout.jsx';
@@ -57,10 +58,7 @@ export default function AppRouter() {
                         path="/host"
                         element={
                             <GuardedPage allowedRoles={['host']}>
-                                <PlaceholderPage
-                                    heading="Host Dashboard"
-                                    message="Analytics and rental performance."
-                                />
+                                <HostDashboardPage/>
                             </GuardedPage>
                         }
                     />
@@ -68,10 +66,7 @@ export default function AppRouter() {
                         path="/listings"
                         element={
                             <GuardedPage allowedRoles={['host']}>
-                                <PlaceholderPage
-                                    heading="My Listings"
-                                    message="Manage your property listings."
-                                />
+                                <MyListingsPage/>
                             </GuardedPage>
                         }
                     />

@@ -47,6 +47,7 @@ This section serves as a guide of the core entities and attributes derived from 
 - Approved on
     Timestamp or Null
 - Deleted on (Soft delete property to maintain reference with other entities such as booking)
+- Deleted by role (`host` or `admin`; nullable for removals made before tracking was introduced)
 - Created at
 - Updated at
 

@@ -56,14 +56,18 @@ export async function getListingForEdit(database, listingId, hostId) {
     const photos = await database('listing_photo')
         .select('photo_id', 'original_filename', 'mime_type').where({listing_id: listingId})
         .orderBy([{column: 'display_order'}, {column: 'photo_id'}]);
+    const availability = await database('listing_availability')
+        .select('schedule_type', 'day_of_week', 'start_time', 'end_time', 'is_available',
+            database.raw("DATE_FORMAT(availability_date, '%Y-%m-%d') AS availability_date"))
+        .where({listing_id: listingId}).orderBy(['schedule_type', 'availability_date', 'day_of_week', 'start_time']);
     // Never expose owner account fields or BLOBs in the edit JSON.
     const listing = Object.fromEntries([...LISTING_COLUMNS, 'place_id'].map((column) => [column, record[column]]));
-    return {listing, photos: photos.map((photo) => ({
+    return {listing, availability: availability.map((row) => ({...row, is_available: Boolean(Number(row.is_available))})), photos: photos.map((photo) => ({
         ...photo, url: `/host/listings/${listingId}/photos/${photo.photo_id}`,
     }))};
 }
 
-export async function updateListing(database, listingId, hostId, {listing, photos}) {
+export async function updateListing(database, listingId, hostId, {listing, photos, availability}) {
     return database.transaction(async (transaction) => {
         // Recheck ownership under a lock, not only before parsing the upload.
         await ownedListing(transaction, listingId, hostId, true);
@@ -71,6 +75,10 @@ export async function updateListing(database, listingId, hostId, {listing, photo
             .update({...listing, updated_at: transaction.fn.now()});
         await transaction('listing_photo').where({listing_id: listingId}).del();
         for (const photo of photos) await transaction('listing_photo').insert({...photo, listing_id: listingId});
+        if (availability !== undefined) {
+            await transaction('listing_availability').where({listing_id: listingId}).del();
+            if (availability.length) await transaction('listing_availability').insert(availability.map((row) => ({...row, listing_id: listingId})));
+        }
         return String(listingId);
     });
 }
@@ -81,11 +89,11 @@ export async function deleteListing(database, listingId, hostId) {
     // bookings, photos, and schedules for history; active reads hide this row.
     const affected = await database('listing')
         .where({listing_id: listingId, host_id: hostId}).whereNull('deleted_on')
-        .update({deleted_on: database.fn.now(), updated_at: database.fn.now()});
+        .update({deleted_on: database.fn.now(), deleted_by_role: 'host', updated_at: database.fn.now()});
     if (affected !== 1) throw new Error('Listing deletion is forbidden.');
 }
 
-export async function createListing(database, hostId, {listing, photos}) {
+export async function createListing(database, hostId, {listing, photos, availability = []}) {
     return database.transaction(async (transaction) => {
         const [listingId] = await transaction('listing').insert({
             ...listing,
@@ -100,6 +108,7 @@ export async function createListing(database, hostId, {listing, photos}) {
                 await transaction('listing_photo').insert({...photo, listing_id: listingId});
             }
         }
+        if (availability.length) await transaction('listing_availability').insert(availability.map((row) => ({...row, listing_id: listingId})));
         return String(listingId);
     });
 }

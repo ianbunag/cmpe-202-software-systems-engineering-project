@@ -84,6 +84,7 @@ export async function removeListing(database, listingId) {
         .whereNull('deleted_on')
         .update({
             deleted_on: database.fn.now(),
+            deleted_by_role: 'admin',
             updated_at: database.fn.now(),
         });
     if (updated === 1) return 'ok';

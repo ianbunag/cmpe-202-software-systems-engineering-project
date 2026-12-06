@@ -250,6 +250,7 @@ test('removeListing atomically soft-deletes active listings and reports already-
     assert.equal(await removeListing(okDb, '10'), 'ok');
     assert.ok(okDb.calls.some(({method, args}) => method === 'whereNull' && args[0] === 'deleted_on'));
     assert.ok(okDb.calls.some(({method, args}) => method === 'update' && args[0].deleted_on === 'NOW()' && args[0].updated_at === 'NOW()'));
+    assert.ok(okDb.calls.some(({method, args}) => method === 'update' && args[0].deleted_by_role === 'admin'));
 
     const alreadyDb = createFakeDatabase({updateCount: 0, existing: {listing_id: 10}});
     assert.equal(await removeListing(alreadyDb, '10'), 'already-removed');

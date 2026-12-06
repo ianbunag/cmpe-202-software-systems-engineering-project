@@ -16,9 +16,10 @@ const ORIGINAL = {
     approved_on: '2026-01-01', deleted_on: null,
 };
 const PHOTO = {photo_id: 7, listing_id: '123', original_filename: 'home.jpg', mime_type: 'image/jpeg', photo_data: Buffer.from('ffd8ffe000ffd9', 'hex'), display_order: 1};
+const SCHEDULE = {listing_id: '123', schedule_type: 'weekly', day_of_week: 1, availability_date: null, start_time: '09:00:00', end_time: '17:00:00', is_available: true};
 
-function memoryDatabase({failPhotos = false, listing = ORIGINAL} = {}) {
-    let tables = {listing: listing ? [{...listing}] : [], listing_photo: [{...PHOTO}], booking: [{listing_id: '123'}], listing_availability: [{listing_id: '123'}]};
+function memoryDatabase({failPhotos = false, failAvailability = false, listing = ORIGINAL} = {}) {
+    let tables = {listing: listing ? [{...listing}] : [], listing_photo: [{...PHOTO}], booking: [{listing_id: '123'}], listing_availability: [{...SCHEDULE}]};
     const events = [];
     const build = (state) => {
         const db = (table) => {
@@ -26,7 +27,7 @@ function memoryDatabase({failPhotos = false, listing = ORIGINAL} = {}) {
             let columns;
             const matches = (row) => filters.every(([key, value]) => value === null ? row[key] == null : String(row[key]) === String(value));
             const result = () => state[table].filter(matches).map((row) => columns
-                ? Object.fromEntries(columns.map((key) => [key, row[key]])) : {...row});
+                ? Object.fromEntries(columns.map((key) => key.includes('DATE_FORMAT') ? ['availability_date', row.availability_date] : [key, row[key]])) : {...row});
             return {
                 select(...names) {columns = names.flat(); return this;},
                 where(values) {filters.push(...Object.entries(values)); return this;},
@@ -39,6 +40,7 @@ function memoryDatabase({failPhotos = false, listing = ORIGINAL} = {}) {
                 async del() {events.push('delete photos'); state[table] = state[table].filter((row) => !matches(row));},
                 async insert(values) {
                     if (table === 'listing_photo' && failPhotos) throw new Error('Private SQL failure');
+                    if (table === 'listing_availability' && failAvailability) throw new Error('Private schedule failure');
                     const rows = Array.isArray(values) ? values : [values];
                     const id = table === 'listing' ? '456' : 8;
                     state[table].push(...rows.map((row) => ({[table === 'listing' ? 'listing_id' : 'photo_id']: id, ...row})));
@@ -47,9 +49,11 @@ function memoryDatabase({failPhotos = false, listing = ORIGINAL} = {}) {
             };
         };
         db.fn = {now: () => 'CURRENT_TIMESTAMP'};
+        db.raw = (sql) => sql;
         return db;
     };
     const database = (...args) => build(tables)(...args);
+    database.raw = (sql) => sql;
     database.transaction = async (callback) => {
         const pending = Object.fromEntries(Object.entries(tables).map(([name, rows]) => [name, rows.map((row) => ({...row}))]));
         const value = await callback(build(pending));
@@ -68,6 +72,8 @@ test('edit loading requires ownership and returns all form fields with photo met
     assert.equal(data.photos[0].photo_data, undefined);
     assert.equal(data.photos[0].original_filename, 'home.jpg');
     assert.equal(data.photos[0].url, '/host/listings/123/photos/7');
+    assert.equal(data.availability[0].start_time, '09:00:00');
+    assert.equal(data.availability[0].listing_id, undefined);
     await assert.rejects(getListingForEdit(database, '123', 99), {status: 403});
     await assert.rejects(getListingForEdit(database, '123', null), {status: 403});
 });
@@ -89,6 +95,26 @@ test('failed photo replacement rolls back the field update and photo deletion', 
     await assert.rejects(updateListing(state.database, '123', 42, {listing: {name: 'Changed'}, photos: [PHOTO]}));
     assert.equal(state.tables.listing[0].name, 'Cabin');
     assert.deepEqual(state.tables.listing_photo, [PHOTO]);
+});
+
+test('explicit schedules replace only this listing calendar, empty closes it, and omitted preserves it', async () => {
+    const state = memoryDatabase();
+    await updateListing(state.database, '123', 42, {listing: {name: 'Changed'}, photos: [], availability: [{...SCHEDULE, day_of_week: 2}]});
+    assert.equal(state.tables.listing_availability[0].day_of_week, 2);
+    assert.equal(state.tables.booking.length, 1);
+    await updateListing(state.database, '123', 42, {listing: {}, photos: []});
+    assert.equal(state.tables.listing_availability.length, 1);
+    await updateListing(state.database, '123', 42, {listing: {}, photos: [], availability: []});
+    assert.equal(state.tables.listing_availability.length, 0);
+    assert.equal(state.tables.booking.length, 1);
+});
+
+test('schedule failure rolls back property, photos, and the old calendar together', async () => {
+    const state = memoryDatabase({failAvailability: true});
+    await assert.rejects(updateListing(state.database, '123', 42, {listing: {name: 'Changed'}, photos: [], availability: [SCHEDULE]}));
+    assert.equal(state.tables.listing[0].name, 'Cabin');
+    assert.deepEqual(state.tables.listing_photo, [PHOTO]);
+    assert.deepEqual(state.tables.listing_availability, [SCHEDULE]);
 });
 
 test('non-owners cannot update even when bypassing the route or an earlier owner check', async () => {
@@ -190,9 +216,21 @@ test('frontend multipart edit and create-as-new preserve photo bytes without mut
     assert.equal(state.tables.listing[0].name, 'Cabin');
     assert.equal(state.tables.listing[1].name, 'Copied cabin');
     assert.equal(state.tables.listing[1].approved_on, null);
+    assert.equal(state.tables.listing_availability.find((row) => row.listing_id === '456').start_time, SCHEDULE.start_time);
     const savedId = await submitListing({...values, name: 'Edited cabin'}, request, {listingId: '123'});
     assert.equal(savedId, '123');
     assert.equal(state.tables.listing[0].name, 'Edited cabin');
     assert.deepEqual(state.tables.listing_photo.find((photo) => photo.listing_id === '123').photo_data, PHOTO.photo_data);
     assert.equal(state.tables.booking.length, 1);
+});
+
+test('invalid/forged calendar rows are rejected before replacing any owned data', async (t) => {
+    const {state, request} = await fixture(t);
+    for (const change of [{listing_id: '999'}, {start_time: '18:00', end_time: '10:00'}, {schedule_type: 'date_override', day_of_week: null, availability_date: '2026-02-30'}]) {
+        const {listing_id, ...schedule} = SCHEDULE; // eslint-disable-line no-unused-vars
+        const response = await request('/host/listings/123', {method: 'PUT', body: payload({name: 'Do not save', availability: [{...schedule, ...change}]})});
+        assert.equal(response.status, 400);
+    }
+    assert.equal(state.tables.listing[0].name, 'Cabin');
+    assert.deepEqual(state.tables.listing_availability, [SCHEDULE]);
 });

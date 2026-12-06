@@ -1,12 +1,13 @@
 import {buildListingInput} from './listing-form.js';
 import {listingDetailsPath} from './listing-details.js';
+import {availabilityErrorField} from './listing-availability.js';
 
 export async function submitListing(values, request, {listingId = null} = {}) {
     const path = listingId === null ? '/host/listings' : listingDetailsPath(listingId);
     if (!path) throw new Error('Invalid listing ID.');
-    const {listing, photos} = buildListingInput(values);
+    const {listing, photos, availability} = buildListingInput(values);
     const body = new FormData();
-    body.append('listing', JSON.stringify(listing));
+    body.append('listing', JSON.stringify({...listing, availability}));
     for (const {file} of photos) body.append('photos', file, file.name);
 
     // Let the browser supply the multipart boundary and apiFetch attach the ID token.
@@ -17,7 +18,7 @@ export async function submitListing(values, request, {listingId = null} = {}) {
         error.status = response.status;
         error.code = result?.code;
         error.fieldErrors = Object.fromEntries(Object.entries(result?.errors || {}).map(([field, message]) => [
-            field === 'cost_cents' ? 'cost' : field, message,
+            field === 'cost_cents' ? 'cost' : availabilityErrorField(field, values.availability ?? []), message,
         ]));
         throw error;
     }

@@ -33,7 +33,7 @@ test('loads owner edit data first and downloads stored photos with original file
     const calls = [];
     const values = await loadListingForEdit('123', async (path) => {
         calls.push(path);
-        if (path.endsWith('/edit')) return Response.json({success: true, listing: LISTING, photos: [
+        if (path.endsWith('/edit')) return Response.json({success: true, listing: LISTING, availability: [], photos: [
             {photo_id: 7, original_filename: 'cabin.jpg', mime_type: 'image/jpeg', url: '/host/listings/123/photos/7'},
         ]});
         return new Response(new Uint8Array([255, 216, 255, 217]));
@@ -68,7 +68,7 @@ test('invalid ids, 403 and 404 never proceed to photo requests', async () => {
 test('photo failure prevents showing an incomplete editable form and rejects unsafe photo URLs', async () => {
     for (const url of ['/host/listings/123/photos/7', 'https://example.com/private', '/host/listings/999/photos/7']) {
         await assert.rejects(loadListingForEdit('123', async (path) => {
-            if (path.endsWith('/edit')) return Response.json({success: true, listing: LISTING, photos: [
+            if (path.endsWith('/edit')) return Response.json({success: true, listing: LISTING, availability: [], photos: [
                 {photo_id: 7, original_filename: 'home.jpg', mime_type: 'image/jpeg', url},
             ]});
             return new Response('', {status: 500});

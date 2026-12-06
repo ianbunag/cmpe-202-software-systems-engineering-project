@@ -15,6 +15,7 @@ import Typography from '@mui/material/Typography';
 import useTitle from '../../hooks/use-title.js';
 import AddressAutocomplete from './address-autocomplete.jsx';
 import ListingPhotos from './listing-photos.jsx';
+import AvailabilityEditor from './availability-editor.jsx';
 import {createListingValues, FIELD_LIMITS, validateListing} from './listing-form.js';
 import {submitListing} from './submit-listing.js';
 import {apiFetch} from '../../services/api.js';
@@ -46,7 +47,7 @@ export function ListingForm({initialValues = null, listingId = null}) {
             [name]: value,
             ...(ADDRESS_FIELDS.includes(name) ? {latitude: null, longitude: null, place_id: ''} : {}),
         }));
-        setServerErrors((previous) => ({...previous, [name]: undefined}));
+        setServerErrors((previous) => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== name && !key.startsWith(`${name}.`))));
         setSubmitError('');
     }
 
@@ -195,6 +196,8 @@ export function ListingForm({initialValues = null, listingId = null}) {
                             {field('check_out_time', 'Check-out hour', {required: true, size: 6, type: 'time', inputProps: {step: editing ? 1 : 60}})}
                         </Grid>
                     </FormSection>
+
+                    <AvailabilityEditor rows={values.availability} onChange={(rows) => updateField('availability', rows)} errors={{...errors, ...serverErrors}} disabled={isSubmitting}/>
 
                     <Box>
                         {attempted && Object.keys(errors).length > 0 && <Alert severity="error" sx={{mb: 3}}>Please correct the highlighted fields.</Alert>}

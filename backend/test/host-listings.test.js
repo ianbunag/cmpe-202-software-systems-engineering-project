@@ -5,7 +5,7 @@ import express from 'express';
 import {createHostRouter} from '../routes/host.js';
 import errorHandler from '../middlewares/error-handler.js';
 import {submitListing} from '../../frontend/src/pages/listings/submit-listing.js';
-import {createListingValues} from '../../frontend/src/pages/listings/listing-form.js';
+import {buildListingInput, createListingValues} from '../../frontend/src/pages/listings/listing-form.js';
 
 function memoryDatabase({failPhotos = false} = {}) {
     const rows = [];
@@ -67,6 +67,26 @@ test('frontend multipart request creates a pending listing and returns its route
     assert.equal(database.rows[0].data.deleted_on, null);
 });
 
+test('frontend multipart creation expands multiple weekdays into normalized rows on the new listing', async (t) => {
+    const {database, request} = await fixture(t);
+    await submitListing(formValues({availability: [{schedule_type: 'weekly', days_of_week: ['1', '3', '5'], availability_date: '', start_time: '09:00', end_time: '17:00', is_available: true}]}), request);
+    const calendar = database.rows.find((row) => row.table === 'listing_availability').data;
+    assert.deepEqual(calendar, [1, 3, 5].map((day_of_week) => ({listing_id: 123, schedule_type: 'weekly', day_of_week, availability_date: null, start_time: '09:00:00', end_time: '17:00:00', is_available: true})));
+    assert.equal(database.rows[0].data.availability, undefined);
+    assert.equal(database.rows[0].data.approved_on, null);
+});
+
+test('creation API rejects forged calendar ownership before starting a transaction', async (t) => {
+    const {database, request} = await fixture(t);
+    const body = new FormData();
+    const {listing} = buildListingInput(formValues());
+    body.append('listing', JSON.stringify({...listing, availability: [{schedule_type: 'weekly', day_of_week: 1, availability_date: null, start_time: '09:00', end_time: '17:00', is_available: true, listing_id: 999}]}));
+    const response = await request(null, {method: 'POST', body});
+    assert.equal(response.status, 400);
+    assert.ok((await response.json()).errors['availability.0']);
+    assert.equal(database.transactions, 0);
+});
+
 test('multipart photos persist their actual binary data in the same transaction', async (t) => {
     const {database, request} = await fixture(t);
     const bytes = Buffer.from('ffd8ffe000ffd9', 'hex');
@@ -113,7 +133,6 @@ test('real auth middleware rejects a request without a token before upload or da
 
 test('client cannot assign ownership, approval, or deletion state', async (t) => {
     const {database, request} = await fixture(t);
-    const {buildListingInput} = await import('../../frontend/src/pages/listings/listing-form.js');
     const body = new FormData();
     body.append('listing', JSON.stringify({...buildListingInput(formValues()).listing, host_id: 999, approved_on: '2026-01-01', deleted_on: '2026-01-02'}));
     assert.equal((await request('', {method: 'POST', body})).status, 201);
