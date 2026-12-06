@@ -1,3 +1,5 @@
+import {validateAvailability} from './listing-availability.js';
+
 export const PHOTO_LIMITS = {count: 10, size: 5 * 1024 * 1024};
 
 const TEXT_FIELDS = {
@@ -92,5 +94,6 @@ export function validateListingInput(serialized, files = []) {
 
     // Only the explicit column whitelist above reaches the database. Ownership,
     // approval, deletion state, and timestamps cannot be set by the client.
-    return {listing, photos, errors};
+    const schedule = validateAvailability(input.availability);
+    return {listing, photos, availability: schedule.availability, errors: {...errors, ...schedule.errors}};
 }

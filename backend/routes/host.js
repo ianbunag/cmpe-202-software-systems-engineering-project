@@ -5,6 +5,8 @@ import requireAuth from '../middlewares/auth.js';
 import {createListing, deleteListing, findListing, findListingPhoto, getListingForEdit, updateListing} from '../services/listings.js';
 import {PHOTO_LIMITS, validateListingInput} from '../utils/listing-input.js';
 import {sendNotFound} from '../utils/http-responses.js';
+import {getHostAnalytics, getHostBookings, listOwnedListings} from '../services/host-dashboard.js';
+import {parseHostAnalyticsQuery} from '../utils/host-analytics.js';
 
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const isId = (value) => /^[1-9]\d{0,19}$/.test(value) && BigInt(value) <= 18446744073709551615n;
@@ -48,9 +50,40 @@ function authenticateHost(req, res, next) {
 export function createHostRouter({
     database = knex, authenticate = authenticateHost, listings = {findListing, findListingPhoto},
     edits = {getListingForEdit, updateListing},
+    dashboard = {getHostAnalytics, getHostBookings, listOwnedListings}, today = () => new Date().toISOString().slice(0, 10),
 } = {}) {
     const router = Router();
     router.use(authenticate);
+
+    // Directory/analytics ownership always comes from the verified session.
+    router.get('/listings', async (req, res, next) => {
+        res.set('Cache-Control', 'private, no-store');
+        if (Object.keys(req.query).length) return res.status(400).json({success: false, message: 'Listing filters are not supported.'});
+        try {
+            const listings = await dashboard.listOwnedListings(database, req.user.userId);
+            return res.json({success: true, listings});
+        } catch {
+            return next(Object.assign(new Error('Your listings could not be loaded. Please try again.'), {status: 500}));
+        }
+    });
+
+    for (const [path, read, field] of [
+        ['/analytics', dashboard.getHostAnalytics, 'analytics'],
+        ['/bookings', dashboard.getHostBookings, 'bookings'],
+    ]) {
+        router.get(path, async (req, res, next) => {
+            res.set('Cache-Control', 'private, no-store');
+            const parsed = parseHostAnalyticsQuery(req.query);
+            if (parsed.error) return res.status(400).json({success: false, message: parsed.error});
+            try {
+                const asOf = today();
+                const data = await read(database, req.user.userId, {...parsed.value, today: asOf});
+                return res.json({success: true, as_of: asOf, [field]: data});
+            } catch {
+                return next(Object.assign(new Error('Host dashboard data could not be loaded. Please try again.'), {status: 500}));
+            }
+        });
+    }
 
     router.get('/example', (req, res) => {
         res.json({success: true, message: 'Welcome to the Host API.', user: req.user});

@@ -1,3 +1,5 @@
+import {toAvailabilityInput, validateAvailability} from './listing-availability.js';
+
 export const FIELD_LIMITS = {
     name: 200,
     description: 65535,
@@ -22,7 +24,7 @@ export function createListingValues() {
         name: '', description: '', amenities: '', cost: '', max_guests: '',
         phone_number: '', email: '', operating_hours_start: '', operating_hours_end: '',
         check_in_time: '', check_out_time: '', street_address: '', city: '', state: '',
-        zip_code: '', latitude: null, longitude: null, place_id: '', photos: [],
+        zip_code: '', latitude: null, longitude: null, place_id: '', photos: [], availability: [],
     };
 }
 
@@ -112,7 +114,7 @@ export function validateListing(values) {
         }
     }
 
-    return errors;
+    return {...errors, ...validateAvailability(values.availability === undefined ? [] : values.availability)};
 }
 
 // The server must derive host_id from authentication, never from a form input.
@@ -132,6 +134,7 @@ export function buildListingInput(values) {
 
     return {
         listing,
+        availability: toAvailabilityInput(values.availability ?? []),
         photos: values.photos.map((file, index) => ({
             file,
             original_filename: file.name,

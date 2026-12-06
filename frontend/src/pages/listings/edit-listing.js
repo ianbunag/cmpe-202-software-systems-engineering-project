@@ -1,7 +1,8 @@
 import {createListingValues, FIELD_LIMITS, PHOTO_LIMITS} from './listing-form.js';
 import {listingDetailsPath} from './listing-details.js';
+import {availabilityToFormValues} from './listing-availability.js';
 
-export function listingToFormValues(listing, photos = []) {
+export function listingToFormValues(listing, photos = [], availability = []) {
     const values = createListingValues();
     for (const name of Object.keys(FIELD_LIMITS)) values[name] = listing[name] ?? '';
     const cents = BigInt(listing.cost_cents);
@@ -12,7 +13,7 @@ export function listingToFormValues(listing, photos = []) {
         const time = listing[name] || '';
         values[name] = time.endsWith(':00') ? time.slice(0, 5) : time;
     }
-    return {...values, photos};
+    return {...values, photos, availability: availabilityToFormValues(availability)};
 }
 
 async function checkedResponse(response) {
@@ -27,6 +28,7 @@ export async function loadListingForEdit(id, request) {
     const response = await checkedResponse(await request(`${path}/edit`));
     const body = await response.json();
     if (!body.success || !body.listing || !Array.isArray(body.photos)) throw new Error('The listing could not be loaded.');
+    if (!Array.isArray(body.availability)) throw new Error('The availability schedule could not be loaded. Reload before editing so existing booking windows are preserved.');
     if (body.photos.length > PHOTO_LIMITS.count) throw new Error('This listing has too many photos to edit.');
     // Load every stored image before enabling saves. Failed image loading must
     // never silently turn a save into deletion of photos that were not loaded.
@@ -37,5 +39,5 @@ export async function loadListingForEdit(id, request) {
         const name = photo.original_filename || `photo-${photo.photo_id}.${photo.mime_type === 'image/jpeg' ? 'jpg' : photo.mime_type === 'image/webp' ? 'webp' : 'png'}`;
         return new File([blob], name, {type: photo.mime_type});
     }));
-    return listingToFormValues(body.listing, photos);
+    return listingToFormValues(body.listing, photos, body.availability);
 }

@@ -28,20 +28,83 @@ Bookings continue to reference `listing` and `app_user`. A listing is soft-delet
 - `weekly`: a default window for a weekday (`0` = Sunday through `6` = Saturday).
 - `date_override`: a window for one exact calendar date. Override rows take precedence over the weekly schedule for that date.
 
-`is_available = false` represents a blocked interval. Hosts and the availability service should reject overlapping windows for the same listing and schedule scope; that rule is application-level because a normal MySQL constraint cannot enforce interval overlap.
+`is_available = false` represents a blocked interval. Frontend and backend reject overlapping windows of the same availability/block type on the same target day. An available window may overlap a blocked window, which the customer resolver subtracts. Adjacent windows and windows on different target days are allowed. These rules are application-level because a normal MySQL constraint cannot enforce interval overlap.
+
+## Availability scheduling in create and edit forms
+
+Both `/listings/new` and `/listings/:id/edit` include the shared **Booking availability** editor. Hosts can add/remove weekly windows and exact-date overrides, choose Available or Blocked, enter local start/end times, or select All day. Every night of a stay needs an available window. An override replaces the entire weekly schedule for its date; a date with only blocked rows is closed. An empty calendar intentionally closes the listing and displays a warning, even if admin approval has been granted.
+
+Weekly windows support **multiple weekday checkboxes** sharing one time range and Available/Blocked setting. At least one weekday must be selected. The form expands the selection into the existing API's one-row-per-weekday representation; edit groups stored weekly rows with identical times and availability into one selection. Distinct time ranges, blocked versus available rows, and exact-date overrides stay separate. Limits and overlap validation apply to every selected weekday, and expanded backend field-error indexes map back to their grouped form window. No API or schema change is needed.
+
+Schedules travel in the existing multipart `listing` JSON field, not as another multipart part or a column on `listing`:
+
+```json
+{
+  "availability": [
+    {
+      "schedule_type": "weekly",
+      "day_of_week": 1,
+      "availability_date": null,
+      "start_time": "09:00:00",
+      "end_time": "17:00:00",
+      "is_available": true
+    }
+  ]
+}
+```
+
+- Up to 200 stored windows are accepted, counting each selected weekday separately. Weekly API targets use integer weekdays 0–6; date overrides use a real `YYYY-MM-DD` calendar date in MySQL's 1000–9999 year range. Only one target is permitted per API row. Booleans must be actual booleans. Window/listing IDs and other extra row fields are rejected; the service assigns the parent listing ID.
+- `HH:mm` or `HH:mm:ss` inputs normalize to second-precision SQL times. Start must precede end on the same day; split overnight windows across days. All day stores `00:00:00` through `23:59:59`. Invalid times/dates, duplicate/overlapping windows of the same type, malformed arrays, and oversized schedules block submission and return indexed backend field errors on direct API requests.
+- POST inserts property fields, photos, and schedule rows in one transaction; approval remains pending. PUT verifies ownership before upload processing and again under a listing-row lock, then atomically replaces submitted photos and calendar rows alongside property updates. A calendar/photo failure rolls back the whole save. The booking service locks the same listing row, serializing bookings with calendar changes. Confirmed bookings are never canceled or deleted by schedule edits.
+- For compatibility, PUT without `availability` preserves existing rows. An explicit `availability: []` clears them. The current frontend always submits the entire calendar. An empty/omitted POST schedule remains closed, with an explicit frontend warning.
+- Owner edit loading returns `availability` beside `listing` and `photos`, including formatted date strings and boolean flags. The frontend refuses to initialize an edit form if the calendar is missing, preventing a partial load from silently clearing saved windows. Existing second-precision times and historical date overrides are retained.
+- Create as New Listing copies the edited calendar and photos into the new pending property; it never copies bookings or changes the original property/calendar. Customer search, detail availability, conflicts, and booking creation use the existing schedule resolver after approval.
+- No dependency or schema migration is needed. Browser verification created test listing 11 with a weekly Monday window and a December 8, 2026 override, saved a block in Edit and verified that it closed the stay, then restored availability. RDS integration testing temporarily approved and booked the saved calendar, verified host guest details and preservation after calendar closure, and rolled those test mutations back. The test listing remains pending with two available windows and no persisted reservation.
 
 ## Host operation mapping
 
 | Host operation | Tables and fields |
 | --- | --- |
 | Add listing | Insert `listing` with the authenticated host's `host_id`; insert availability and photos afterward in one transaction. |
-| View own listings | Query `listing` by `host_id` and `deleted_on IS NULL`. |
+| View own listings | Query `listing` by authenticated `host_id`, including removed rows for status/history. Detail/edit/photo reads still exclude removed rows. |
 | Update listing | Update only the authenticated host's row; use `updated_at` for synchronization and audit-friendly UI behavior. |
-| Remove listing | Set `deleted_on`; do not physically delete the listing because bookings reference it. |
+| Remove listing | Set `deleted_on`, `deleted_by_role = 'host'`, and `updated_at`; preserve child/history records. Admin removal/rejection records `admin`. |
 | Add/update booking times | Insert, update, or remove `listing_availability` rows. |
 | Add/update photos | Insert or update `listing_photo` rows; deleting a listing cascades to its photos and availability rows. |
 
 The canonical SQL definitions live in the raw-SQL Knex migrations in `backend/migrations/`, configured by `backend/knexfile.js`. Migration commands are documented in `AGENTS.md`; apply them only with explicit user instruction.
+
+## Host dashboard and directory
+
+The host-only `/host` dashboard and `/listings` directory use separate authenticated read endpoints. Every database query is scoped to `req.user.userId`; a client `host_id` filter is rejected. Responses are private/no-store, and booking DTOs expose only the relevant customer's name and email, never Firebase identifiers or unrelated customer accounts.
+
+| API | Response and filters |
+| --- | --- |
+| `GET /host/listings` | `{success, listings}`: owned properties across all statuses, name/address, exact cents as a string, capacity, removal source, and last update. No query parameters. |
+| `GET /host/analytics?days=30&zip_code=95112` | `{success, as_of, analytics}`: aggregate counts, occupied/reserved nights, current/upcoming counts, ZIP breakdown, and explicit date windows. |
+| `GET /host/bookings?days=30&zip_code=95112` | `{success, as_of, bookings}`: current/upcoming stays with property status, customer name/email, dates, guests, and the stored booking cost. |
+
+- Periods are exactly 30, 60, or 90 days (default 30). ZIP is optional and exactly five digits; stored ZIP+4 addresses group under their first five digits. Unsupported/repeated filters return 400.
+- Today is the server's UTC calendar date. Check-out dates are exclusive. Current stays satisfy `check_in_date <= today < check_out_date`; upcoming check-ins occur strictly after today and before `today + days`.
+- Occupied nights are clipped to `[today - days, today)`; reserved nights are clipped to `[today, today + days)`. For canceled bookings, occupied history stops on the cancellation date and reserved nights are zero, consistent with the existing analytics measurement helper.
+- Both host and admin removals preserve outstanding bookings and reserved-night totals in host analytics. The admin dashboard's separate exclusion of removed-property reserved nights is unchanged. No deletion automatically cancels a booking.
+- Listing status counts reflect current inventory, independent of the selected time period. ZIP filtering applies to all dashboard totals and booking lists. Each ZIP row includes approved/pending/removed inventory, current/upcoming reservations, and occupied/reserved nights.
+- `/listings` provides name/address search, status filtering, and pagination. **Edit** goes to `/listings/:id`, whose owner action opens the edit form. **Remove** reuses the existing blocking confirmation dialog and owner-checked 204/403 DELETE contract; success refreshes the directory. Removed rows remain visible with disabled mutation actions.
+- Status labels distinguish Pending admin approval, Approved, Removed by admin, Removed by you, and Removed — source unknown. Removed-property bookings display status without linking to an inaccessible details route.
+
+### Removal-source migration
+
+`20261205232459_add_listing_removal_source.js` adds nullable `listing.deleted_by_role ENUM('host', 'admin')`. Host deletion, admin removal, and admin rejection stamp the source atomically with deletion. Existing removed rows remain NULL; no historical actor is guessed. Rollback drops only this column.
+
+**Applied on 2026-12-05 to the RDS database configured in `backend/.env`, after explicit user authorization.** Knex reports 11 completed migrations and none pending there; a read-only schema check confirmed the nullable enum column and NULL default. Other databases still need this migration before using the updated directory, guest feed, or removal operations; apply it only with authorization. Automated tests record its SQL against a stub and do not execute migrations on MySQL. Listing photo storage remains MySQL LONGBLOB.
+
+### Earlier live lifecycle verification
+
+On 2026-12-05, live browser testing against the local frontend/API and configured RDS verified pending creation, customer invisibility before approval, admin approval, customer booking with a configured schedule, host guest details/ZIP analytics, host and admin removal attribution, and preserved reservations after either removal. The user supplied the role-specific logins and final removal confirmations. Final service checks also confirmed removed listings are hidden from customer/host details and edit loading, while customer booking history remains accessible.
+
+That first live test identified missing availability controls and used date-specific fixture rows on its two E2E properties to exercise booking/removal. The scheduling editor described above subsequently resolved that implementation gap. Approval still requires a configured, open calendar for customer bookings.
+
+The test properties (IDs 9 and 10) are soft-deleted; test bookings 4 and 5 and their schedule records were retained to demonstrate the history/preservation contract. An unrelated admin review-queue query bug discovered during testing was fixed so the host name/email columns are selected correctly; its regression test compiles the real Knex query without connecting to MySQL.
 
 ## New listing form and schema compatibility
 
@@ -94,8 +157,8 @@ Backend tests exercise the real HTTP/multipart route with an in-memory transacti
 - `/listings/:id/edit` uses the same `ListingForm` as create, with all current form fields prefilled, including Google Place ID/coordinates, exact cost cents, nullable fields, local times, and existing photo files. Existing photo metadata comes from `GET /host/listings/:id/edit`, which returns 403 for another host and 404 for missing/deleted listings. The owner check runs before photo metadata is returned.
 - The browser downloads the existing photos through authenticated host photo endpoints and populates the existing cumulative preview/removal control. A failed photo download blocks form loading instead of silently dropping images during save. Time values with nonzero seconds are retained; edit time inputs support second precision.
 - **Edit Listing** sends `PUT /host/listings/:id` as multipart, using the same listing JSON/file contract, validation, and upload limits as create. Ownership is checked before buffering uploads, and checked again using a row lock inside the update transaction. Only validated, whitelisted listing columns are updated; the selected photo collection replaces existing photos atomically. A failed photo insert rolls back both field changes and photo deletion. `updated_at` is refreshed even for photo-only edits.
-- Updates preserve owner, approval/deletion state, availability rows, and bookings. Saving an empty photo selection explicitly removes the photos, not the listing. The response is `{success: true, listingId}` and the browser returns to `/listings/:id`.
-- **Create as New Listing** uses the existing `POST /host/listings` API with the current validated form entries/photos. It leaves the source unchanged, creates a new ID owned by the authenticated host with pending approval, and redirects to its details page. It does not copy bookings or availability schedules, which are not fields in this form.
+- Updates preserve owner, approval/deletion state, and bookings. The submitted calendar replaces existing availability in the same transaction (legacy requests omitting it preserve existing rows). Saving an empty photo selection explicitly removes the photos, not the listing. The response is `{success: true, listingId}` and the browser returns to `/listings/:id`.
+- **Create as New Listing** uses the existing `POST /host/listings` API with the current validated form entries/photos/calendar. It leaves the source unchanged, creates a new ID owned by the authenticated host with pending approval, and redirects to its details page. Bookings are never copied.
 - **Cancel Edit** navigates to the source listing details without sending a mutation. Both save buttons are disabled until validation passes and while a save is pending. Failed saves retain form entries and show errors.
 - The only forbidden-page URL is `/listings/error` (not `/listing/error`). It is public so redirects cannot loop, displays a large 403 code and "Forbidden access to host specific page" heading, and has a **Return to Homepage** link to `/`. It shares `components/status-page.jsx` with the 404 page for matching centered layout, typography, responsive spacing, and button styling. Its outlined **Go Back** button navigates to the previous browser-history entry.
 - Client route guards redirect non-host roles, including signed-out users, from host dashboard/list/listing detail/create/edit pages to `/listings/error`. Server 401/403 responses while loading or saving host forms also lead there. Other hosts may still read listing details but get a real API 403 if they attempt owner-only edit loading or updates.

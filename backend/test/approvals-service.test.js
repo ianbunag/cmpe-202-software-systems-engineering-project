@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import createKnex from 'knex';
 import {test} from 'node:test';
 import {
     findListingPhoto, findPendingListings, parseListingId, reviewListing, shapePendingListing,
@@ -98,6 +99,23 @@ test('an empty queue skips the photo query', async () => {
     assert.equal(database.calls.some(({table}) => table === 'listing_photo'), false);
 });
 
+test('the actual Knex queue query selects host identity columns alongside listing columns', async (t) => {
+    const database = createKnex({client: 'mysql2'});
+    const statements = [];
+    t.after(() => database.destroy());
+    // Compile the real builder without acquiring a connection. A first array
+    // argument to select() silently discarded the following host aliases.
+    t.mock.method(database.client, 'runner', (builder) => ({run: async () => {
+        statements.push(builder.toSQL().sql);
+        return [];
+    }}));
+    await findPendingListings(database);
+    assert.equal(statements.length, 1);
+    assert.match(statements[0], /`app_user`\.`name` as `host_name`/);
+    assert.match(statements[0], /`app_user`\.`email` as `host_email`/);
+    assert.match(statements[0], /`listing`\.`name`/);
+});
+
 test('approving stamps approved_on, and only on a pending listing', async () => {
     const database = createFakeDatabase({updateCount: 1});
     assert.equal(await reviewListing(database, '3', 'approve'), 'ok');
@@ -109,7 +127,7 @@ test('approving stamps approved_on, and only on a pending listing', async () => 
 test('rejecting soft-deletes the listing', async () => {
     const database = createFakeDatabase({updateCount: 1});
     assert.equal(await reviewListing(database, '3', 'reject'), 'ok');
-    assert.deepEqual(database.calls.find(({method}) => method === 'update').args, [{deleted_on: 'NOW()'}]);
+    assert.deepEqual(database.calls.find(({method}) => method === 'update').args, [{deleted_on: 'NOW()', deleted_by_role: 'admin'}]);
 });
 
 test('a listing that was already reviewed is reported, not changed again', async () => {

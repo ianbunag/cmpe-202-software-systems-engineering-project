@@ -50,7 +50,7 @@ export function shapePendingListing(row, photoIds = []) {
 export async function findPendingListings(database) {
     const rows = await database('listing')
         .join('app_user', 'app_user.user_id', 'listing.host_id')
-        .select(LISTING_COLUMNS, 'app_user.name as host_name', 'app_user.email as host_email')
+        .select(...LISTING_COLUMNS, 'app_user.name as host_name', 'app_user.email as host_email')
         .whereNull('listing.approved_on')
         .whereNull('listing.deleted_on')
         .orderBy([{column: 'listing.created_at'}, {column: 'listing.listing_id'}]);
@@ -81,7 +81,7 @@ export async function reviewListing(database, listingId, decision) {
         .where('listing_id', listingId)
         .whereNull('approved_on')
         .whereNull('deleted_on')
-        .update({[column]: database.fn.now()});
+        .update({[column]: database.fn.now(), ...(decision === 'reject' ? {deleted_by_role: 'admin'} : {})});
     if (updated) return 'ok';
 
     const existing = await database('listing').where('listing_id', listingId).first('listing_id');
