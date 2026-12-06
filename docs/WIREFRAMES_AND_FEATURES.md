@@ -91,7 +91,8 @@ This document tracks UI wireframes and key features for each screen.
   - Daily schedule displaying standard check-in hour, departure check-out hour, and host availability hours.
   - Arrival day booking slots detailing permissible check-in arrival windows on the reservation date.
 - **Guest Ratings and Reviews**:
-  - Aggregate rating overview summarizing the community review score and total feedback volume, updated as verified guests submit ratings and written reviews.
+  - Aggregate rating overview summarizing the community review score and total feedback volume, updated dynamically as verified guests submit ratings and written reviews.
+  - Chronological list of recent guest reviews (up to 50 newest entries) displaying each reviewer's first name, star rating, review date, and written feedback while keeping full guest names and emails private.
 - **Search Continuity Navigation**:
   - Quick return action allowing travelers to return directly to their active search results with all dates, party sizes, and location filters preserved.
 
@@ -110,7 +111,8 @@ This document tracks UI wireframes and key features for each screen.
 - **Confirmed Booking Cancellation**:
   - Displays a `Cancel booking` action exclusively for upcoming stays that have not yet started, opening a confirmation dialog before sending the cancellation and refreshing the booking list from the server.
 - **Post-Stay Review Submission**:
-  - Provides an entry point on eligible completed stays for authenticated customers to submit a rating and written review, preventing duplicate reviews for the same reservation and updating the listing's aggregate rating and review count.
+  - Displays a **Write a review** action on completed stays for active listings that have not yet been reviewed, opening a review modal with a 1–5 star rating selector, written comment input (up to 2,000 characters), and a notice that posted reviews cannot be edited.
+  - Enforces one review per reservation, displays the posted star rating and comment inline on the booking card, and updates the property's aggregate rating and review count on search cards and listing details.
 
 ---
 
@@ -129,30 +131,39 @@ This document tracks UI wireframes and key features for each screen.
 
 ---
 
+## Host Listings Page
+
+![Host Listings Page](wireframes/host-listings-page.png)
+
+### Key Features
+
+- **Host Property Directory & Navigation**:
+  - Displays all properties owned by the authenticated host (ordered by most recently updated), with quick header links to **Dashboard** and **New Listing**.
+  - Each card shows the property name, color-coded status badge, full address, exact nightly rate, maximum guest capacity, and last updated timestamp.
+- **Search, Status Filtering & Pagination**:
+  - Filters properties in real time by name or address (street, city, state, ZIP code) and by status (`All statuses`, `Approved`, `Pending admin approval`, `Removed`), with live matching counts, distinct empty states, and 10-per-page pagination.
+- **Status & Removal Attribution**:
+  - Clearly distinguishes `Approved`, `Pending admin approval`, and removed properties (`Removed by you`, `Removed by admin`, or `Removed — source unknown` for historical records).
+- **Quick Listing Actions**:
+  - Provides **Edit** (opening the listing details view) and **Remove** actions per active or pending property.
+  - Clicking **Remove** opens a blocking confirmation dialog that soft-deletes the property, shows a confirmation banner noting existing bookings are preserved, and refreshes the directory.
+  - Removed properties remain visible in the directory with both **Edit** and **Remove** disabled.
+
+---
+
 ## Host Dashboard Page
 
 ### Key Features
 
-- **Timeframe & Geographic Filtering**:
-  - Filters host performance metrics across `30`, `60`, and `90`-day windows.
-  - Breaks down rental and booking metrics by zip code across the host's own properties.
-- **Aggregate Host Analytics**:
-  - Summarizes owned inventory by approval/removal status, occupied/reserved nights, and current/upcoming reservation counts, with a ZIP breakdown. Listing counts describe current inventory; night metrics use labeled past/future UTC windows.
-- **Current & Upcoming Bookings Feed**:
-  - Displays current and upcoming reservations with customer details, continuing to surface upcoming bookings even if a listing was removed by an administrator.
-
----
-
-## Host Listings Page
-
-### Key Features
-
-- **Host Property Directory**:
-  - Displays the authenticated host's listings with key property details and clear status indicators when a listing is pending admin approval or was removed by an administrator.
-  - Includes address/name search, status filters, pagination, exact nightly pricing, capacity, and last update. Removal labels distinguish the host, admin, and unknown historical sources after the removal-source migration is applied.
-- **Quick Listing Actions**:
-  - Provides **Edit** (navigating to `/listings/:id`) and **Remove** actions per property so hosts can inspect, update, or soft-delete their offerings.
-  - Removed properties remain visible with disabled actions. Removal requires confirmation and preserves existing reservations.
+- **Header Navigation & Scope Controls**:
+  - Includes quick navigation buttons to **Manage Listings** and **New Listing**.
+  - Filters analytics and bookings across `30`, `60`, and `90`-day windows and by an optional 5-digit ZIP code, displaying a scope summary with the exact UTC reference date and occupied/reserved night ranges.
+- **Portfolio Summary Cards & ZIP Breakdown**:
+  - Displays eight summary cards scoped to the authenticated host's properties: total listings, approved, pending approval, removed, occupied nights, reserved nights, current stays, and upcoming bookings.
+  - Breaks down all listing counts, active stay counts, and occupied/reserved nights per 5-digit ZIP code in a structured table.
+- **Current Stays & Upcoming Bookings Feed**:
+  - Presents separate paginated tables (10 per page) for **Current stays** and **Upcoming bookings** within the selected horizon, showing property name, ZIP code, listing status and removal attribution, guest name and email, stay dates, guest count, and exact booking total.
+  - Excludes canceled bookings from the active feeds while continuing to display and count existing reservations for removed properties (linking to property details only while not removed).
 
 ---
 
@@ -163,9 +174,9 @@ This document tracks UI wireframes and key features for each screen.
 - **Ownership-Aware Property Preview**:
   - Displays any non-deleted listing (including pending submissions) to authenticated hosts with an explicit ownership banner (`You own this listing` vs. `You are viewing someone else's listing`), photo gallery, description, amenities, map location, contact info, hours, and configured availability windows.
 - **Owner Moderation Actions**:
-  - Property owners see **Edit Listing** (opening the edit form at `/listings/:id/edit`) and **Delete Listing** (opening a blocking confirmation modal that soft-deletes the listing while preserving booking history).
+  - Property owners see **Edit Listing** (opening the edit form) and **Delete Listing** (opening a blocking confirmation modal that soft-deletes the listing while preserving booking history).
 - **Non-Owner Guest Switch**:
-  - Hosts viewing another host's property see a **Login as Guest to Book** action that signs out and routes to `/login` instead of exposing edit or delete controls.
+  - Hosts viewing another host's property see a **Login as Guest to Book** action that signs out and routes to the sign-in page instead of exposing edit or delete controls.
 
 ---
 
@@ -176,8 +187,8 @@ This document tracks UI wireframes and key features for each screen.
 - **Owner-Only Prefill & Photo Integrity**:
   - Verifies listing ownership before loading existing fields (including exact pricing, second-precision times, and map coordinates) and downloads all stored photos before enabling edits so a failed image fetch never silently drops photos on save.
 - **Update, Copy, or Cancel**:
-  - **Edit Listing** atomically updates whitelisted property fields and replaces photos/calendar while preserving ownership, approval status, and confirmed bookings, then returns to `/listings/:id`.
-  - **Create as New Listing** copies the edited fields, photos, and calendar into a separate pending listing without altering the original or copying bookings, and **Cancel Edit** returns directly to `/listings/:id`.
+  - **Edit Listing** atomically updates whitelisted property fields and replaces photos/calendar while preserving ownership, approval status, and confirmed bookings, then returns to the listing details page.
+  - **Create as New Listing** copies the edited fields, photos, and calendar into a separate pending listing without altering the original or copying bookings, and **Cancel Edit** returns directly to the listing details page.
 - **Availability Schedule Editing**:
   - Prefill and edit recurring weekly/date-specific Available and Blocked windows alongside property details/photos. Matching weekly rows regroup into one window with multiple weekdays selected. Date overrides replace the weekly day; blocks subtract from open windows. Explicitly clearing all rows closes the calendar without canceling reservations.
 

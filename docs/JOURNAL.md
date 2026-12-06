@@ -10,7 +10,7 @@ This document records Team BAYJ's Scrum activities across each sprint, including
   - Bryce (Customer): [BryTak1](https://github.com/BryTak1)
   - Alex (Admin): [nonsense-factory](https://github.com/nonsense-factory)
   - Yinlong / Eric (Host): [mylcd](https://github.com/mylcd)
-  - John Ian Jose Buñag (Foundation / Cloud): [ianbunag](https://github.com/ianbunag)
+  - John (Foundation / Cloud): [ianbunag](https://github.com/ianbunag)
 
 ### Agile Workflow & Project Management
 - **AI Usage**: Approved across the entire lifecycle for creating tickets, summarizing weekly meetings, and application development.
@@ -209,6 +209,18 @@ For Sprint 5 (11/09–11/22), the team committed to 47 story points across 10 ta
 
 ### Sprint Planning
 
+For Sprint 6 (11/23–12/06), the team committed to 55 story points across remaining feature deliverables, database seeding, comprehensive specification cross-checking, and final submission preparations. In the Admin domain, Alex and John aligned to close out remaining administrative capabilities: Alex will finalize testing on the Admin Approvals Queue, while collaborating with John to implement Admin Listings Management to enable platform-wide listing soft-deletions and moderation. John also took ownership of database seeding, populating the database with realistic mock listings, images, test user accounts, and availability data for seamless demonstration. For the Customer domain, with no remaining unassigned customer tickets in the product backlog, Bryce carries over and concludes the Customer Bookings page alongside the Add Review functionality to allow completed reservation reviews and rating aggregations. In the Host domain, Eric takes on the last major host feature—the Host Dashboard and Analytics view broken down by zip codes across 30, 60, and 90-day windows. Additionally, a newly created ticket was pulled into Sprint 6 to implement listing availability configuration within the add and edit listing pages, ensuring newly created properties can define active availability windows and appear in customer rental searches. Across the team, efforts during this final sprint focus on full-application familiarization, smoke testing all role-based user journeys against the official project specification, finalizing README documentation and architectural artifacts, and completing Sprint 6 wrap-up ceremonies in preparation for Demo Day.
+
 ### Daily Scrum #1
 
+- **Bryce**: Completed the Implement Customer Bookings Page ticket and made strong progress on the Implement Add Review Functionality ticket, which is nearing completion. Next steps are finishing the Implement Add Review Functionality ticket and verifying customer workflows against the project specification. No blockers.
+- **Alex**: Completed the Implement Admin Approvals Queue ticket. Next steps are cross-checking the repository and administrative features against the project specification in preparation for the final demo. No blockers.
+- **Yinlong**: Busy with another project this week. Next steps are completing his remaining Host tickets—Implement Host Dashboard and Analytics and Implement listing availability configuration in add and edit listing page—during the remainder of Sprint 6. No blockers.
+- **John**: Finished the required documentation, implemented the Admin Listings Management page, sourced mock images and addresses for seeding the database, and enabled the production environment. Next steps are completing the database seeding scripts, verifying that all required features are implemented against the project specification, and continuing to deploy features to production as they roll out. No blockers.
+
 ### Daily Scrum #2
+
+- **Bryce**: Completed the Implement Add Review Functionality ticket and verified that all Customer functionalities are working as expected. Next steps are preparing for the final project demo and presentation. No blockers.
+- **Alex**: Verified that all Admin functionalities are working as expected across the platform. Next steps are preparing for the final project demo and presentation. No blockers.
+- **Yinlong**: Completed the Implement Host Dashboard and Analytics ticket and the Implement listing availability configuration in add and edit listing page ticket, and verified that all Host functionalities are working as expected. Next steps are preparing for the final project demo and presentation. No blockers.
+- **John**: Completed the Seed Database ticket—populating the database with mock listings, test users, reviews, and availability data—and completed cross-checking the repository and deployed application against the project specification. Next steps are preparing for the final project demo and presentation. No blockers.
