@@ -91,7 +91,8 @@ This document tracks UI wireframes and key features for each screen.
   - Daily schedule displaying standard check-in hour, departure check-out hour, and host availability hours.
   - Arrival day booking slots detailing permissible check-in arrival windows on the reservation date.
 - **Guest Ratings and Reviews**:
-  - Aggregate rating overview summarizing the community review score and total feedback volume, updated as verified guests submit ratings and written reviews.
+  - Aggregate rating overview summarizing the community review score and total feedback volume, updated dynamically as verified guests submit ratings and written reviews.
+  - Chronological list of recent guest reviews (up to 50 newest entries) displaying each reviewer's first name, star rating, review date, and written feedback while keeping full guest names and emails private.
 - **Search Continuity Navigation**:
   - Quick return action allowing travelers to return directly to their active search results with all dates, party sizes, and location filters preserved.
 
@@ -110,7 +111,8 @@ This document tracks UI wireframes and key features for each screen.
 - **Confirmed Booking Cancellation**:
   - Displays a `Cancel booking` action exclusively for upcoming stays that have not yet started, opening a confirmation dialog before sending the cancellation and refreshing the booking list from the server.
 - **Post-Stay Review Submission**:
-  - Provides an entry point on eligible completed stays for authenticated customers to submit a rating and written review, preventing duplicate reviews for the same reservation and updating the listing's aggregate rating and review count.
+  - Displays a **Write a review** action on completed stays for active listings that have not yet been reviewed, opening a review modal with a 1–5 star rating selector, written comment input (up to 2,000 characters), and a notice that posted reviews cannot be edited.
+  - Enforces one review per reservation, displays the posted star rating and comment inline on the booking card, and updates the property's aggregate rating and review count on search cards and listing details.
 
 ---
 

@@ -93,15 +93,15 @@ Each property profile provides travelers with exhaustive details to support info
 * **Dynamic Cost Breakdown**: Transparent display of the nightly base rate alongside real-time calculated total stay costs based on selected trip duration, preventing hidden fee surprises.
 * **Amenity & Capacity Highlights**: Detailed breakdowns of property amenities, verified sleeping configurations, and maximum guest capacities.
 * **Host Operating Windows**: Clear display of host contact information, daily host operating schedules, and mandatory check-in and check-out arrival windows.
-* **Verified Social Proof & Popularity Metrics**: Aggregated community ratings, review counts, and real-time daily booking popularity metrics displaying the number of times a property has been booked within the current day.
+* **Verified Social Proof & Popularity Metrics**: Aggregated community ratings (rounded to one decimal place), review counts, up to the 50 most recent guest reviews (with first-name attribution, star score, date, and comment), and booking popularity counts displaying total active reservations for the property.
 
 ### Direct Booking & Reservation Lifecycle
 * **Instant Reservation Execution**: Authenticated guests can initiate and confirm reservations directly for any verified open date range. The system enforces concurrency controls using row-level database locks to prevent double-booking conflicts across overlapping dates.
 * **Grouped Reservation Timeline & Cancellation**: Travelers view reservations organized into **Upcoming stays** (including in-progress stays), **Past stays**, and **Canceled bookings**, preserving historical context (`No longer listed`) even if a property is later removed. Self-service cancellation is restricted to upcoming stays that have not yet started.
 
 ### Verified Post-Stay Ratings & Reviews
-* **Eligible Review Submission**: Customers can submit a 1–5 star rating and written review directly from completed (`past`) stays on active listings.
-* **One-Review-Per-Booking Enforcement**: Backend uniqueness constraints prevent duplicate reviews for the same reservation, while listing rating averages and review counts are computed dynamically on read and displayed on both search cards and property detail pages with reviewer first-name attribution.
+* **Eligible Review Submission**: Customers with completed (`past`) stays on currently listed properties see a **Write a review** workflow supporting a 1–5 star rating and up to 2,000-character comment (immutable once posted), with submitted reviews rendered inline on the booking card.
+* **One-Review-Per-Booking Enforcement & Privacy**: Row-level booking locks (`forUpdate()`) paired with the database unique constraint (`uq_review_booking`) prevent duplicate reviews for the same reservation even under concurrent requests. Aggregate ratings and review counts are computed dynamically on read for search cards and detail pages, while public reviews expose only the reviewer's first name.
 
 ---
 
