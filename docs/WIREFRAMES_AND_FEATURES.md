@@ -131,23 +131,9 @@ This document tracks UI wireframes and key features for each screen.
 
 ---
 
-## Host Dashboard Page
-
-### Key Features
-
-- **Header Navigation & Scope Controls**:
-  - Includes quick navigation buttons to **Manage Listings** and **New Listing**.
-  - Filters analytics and bookings across `30`, `60`, and `90`-day windows and by an optional 5-digit ZIP code, displaying a scope summary with the exact UTC reference date and occupied/reserved night ranges.
-- **Portfolio Summary Cards & ZIP Breakdown**:
-  - Displays eight summary cards scoped to the authenticated host's properties: total listings, approved, pending approval, removed, occupied nights, reserved nights, current stays, and upcoming bookings.
-  - Breaks down all listing counts, active stay counts, and occupied/reserved nights per 5-digit ZIP code in a structured table.
-- **Current Stays & Upcoming Bookings Feed**:
-  - Presents separate paginated tables (10 per page) for **Current stays** and **Upcoming bookings** within the selected horizon, showing property name, ZIP code, listing status and removal attribution, guest name and email, stay dates, guest count, and exact booking total.
-  - Excludes canceled bookings from the active feeds while continuing to display and count existing reservations for removed properties (linking to property details only while not removed).
-
----
-
 ## Host Listings Page
+
+![Host Listings Page](wireframes/host-listings-page.png)
 
 ### Key Features
 
@@ -162,6 +148,22 @@ This document tracks UI wireframes and key features for each screen.
   - Provides **Edit** (opening the listing details view) and **Remove** actions per active or pending property.
   - Clicking **Remove** opens a blocking confirmation dialog that soft-deletes the property, shows a confirmation banner noting existing bookings are preserved, and refreshes the directory.
   - Removed properties remain visible in the directory with both **Edit** and **Remove** disabled.
+
+---
+
+## Host Dashboard Page
+
+### Key Features
+
+- **Header Navigation & Scope Controls**:
+  - Includes quick navigation buttons to **Manage Listings** and **New Listing**.
+  - Filters analytics and bookings across `30`, `60`, and `90`-day windows and by an optional 5-digit ZIP code, displaying a scope summary with the exact UTC reference date and occupied/reserved night ranges.
+- **Portfolio Summary Cards & ZIP Breakdown**:
+  - Displays eight summary cards scoped to the authenticated host's properties: total listings, approved, pending approval, removed, occupied nights, reserved nights, current stays, and upcoming bookings.
+  - Breaks down all listing counts, active stay counts, and occupied/reserved nights per 5-digit ZIP code in a structured table.
+- **Current Stays & Upcoming Bookings Feed**:
+  - Presents separate paginated tables (10 per page) for **Current stays** and **Upcoming bookings** within the selected horizon, showing property name, ZIP code, listing status and removal attribution, guest name and email, stay dates, guest count, and exact booking total.
+  - Excludes canceled bookings from the active feeds while continuing to display and count existing reservations for removed properties (linking to property details only while not removed).
 
 ---
 
