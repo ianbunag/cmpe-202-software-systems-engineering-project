@@ -133,13 +133,15 @@ This document tracks UI wireframes and key features for each screen.
 
 ### Key Features
 
-- **Timeframe & Geographic Filtering**:
-  - Filters host performance metrics across `30`, `60`, and `90`-day windows.
-  - Breaks down rental and booking metrics by zip code across the host's own properties.
-- **Aggregate Host Analytics**:
-  - Summarizes owned inventory by approval/removal status, occupied/reserved nights, and current/upcoming reservation counts, with a ZIP breakdown. Listing counts describe current inventory; night metrics use labeled past/future UTC windows.
-- **Current & Upcoming Bookings Feed**:
-  - Displays current and upcoming reservations with customer details, continuing to surface upcoming bookings even if a listing was removed by an administrator.
+- **Header Navigation & Scope Controls**:
+  - Includes quick navigation buttons to **Manage Listings** and **New Listing**.
+  - Filters analytics and bookings across `30`, `60`, and `90`-day windows and by an optional 5-digit ZIP code, displaying a scope summary with the exact UTC reference date and occupied/reserved night ranges.
+- **Portfolio Summary Cards & ZIP Breakdown**:
+  - Displays eight summary cards scoped to the authenticated host's properties: total listings, approved, pending approval, removed, occupied nights, reserved nights, current stays, and upcoming bookings.
+  - Breaks down all listing counts, active stay counts, and occupied/reserved nights per 5-digit ZIP code in a structured table.
+- **Current Stays & Upcoming Bookings Feed**:
+  - Presents separate paginated tables (10 per page) for **Current stays** and **Upcoming bookings** within the selected horizon, showing property name, ZIP code, listing status and removal attribution, guest name and email, stay dates, guest count, and exact booking total.
+  - Excludes canceled bookings from the active feeds while continuing to display and count existing reservations for removed properties (linking to property details only while not removed).
 
 ---
 
