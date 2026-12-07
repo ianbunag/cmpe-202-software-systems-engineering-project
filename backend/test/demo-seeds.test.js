@@ -7,6 +7,7 @@ import * as seedPhotos from '../migrations/20261206021547_seed_demo_listing_phot
 import * as seedAvailability from '../migrations/20261206021548_seed_demo_listing_availability.js';
 import * as seedBookings from '../migrations/20261206021549_seed_demo_bookings.js';
 import * as seedReviews from '../migrations/20261206021550_seed_demo_reviews.js';
+import * as seedUnreviewedBookings from '../migrations/20261207010727_seed_demo_unreviewed_bookings.js';
 import {bookingStatus, toBooking} from '../services/bookings.js';
 import {datesOfStay, resolveStayAvailability} from '../services/rentals.js';
 import {buildAnalytics, dayNumber} from '../utils/admin-analytics.js';
@@ -137,6 +138,12 @@ function createInMemoryKnex() {
                 return builder;
             },
             where(colOrFn, opOrVal, maybeVal) {
+                if (colOrFn && typeof colOrFn === 'object') {
+                    for (const [k, v] of Object.entries(colOrFn)) {
+                        builder.where(k, v);
+                    }
+                    return builder;
+                }
                 if (typeof colOrFn === 'string') {
                     const op = maybeVal === undefined ? '=' : opOrVal;
                     const expected = maybeVal === undefined ? opOrVal : maybeVal;
@@ -452,4 +459,52 @@ test('all 6 demo migrations seed valid, comprehensive data and roll back cleanly
     assert.equal(knex.tables.listing_availability.length, 1);
     assert.equal(knex.tables.booking.length, 1);
     assert.equal(knex.tables.review.length, 0);
+});
+
+test('unreviewed past bookings migration adds 10 reviewable stays (5 users x 2 approved listings) and rolls back cleanly', async () => {
+    const knex = createInMemoryKnex();
+    for (const migration of [...MIGRATIONS, seedUnreviewedBookings]) {
+        await migration.up(knex);
+    }
+
+    const today = dateFromToday(0);
+    const {listing: listings, booking: bookings, review: reviews} = knex.tables;
+    const unreviewedTargets = ['Ninth Street Arts Residence', 'Athens Street Desert Oasis'];
+    const targetListings = listings.filter((l) => unreviewedTargets.includes(l.name));
+    assert.equal(targetListings.length, 2);
+    for (const l of targetListings) {
+        assert.ok(l.approved_on && !l.deleted_on);
+    }
+
+    const pastUnreviewed = bookings.filter((b) => {
+        if (!targetListings.some((l) => l.listing_id === b.listing_id)) return false;
+        if (b.canceled_on || b.check_out_date >= today) return false;
+        return !reviews.some((r) => r.booking_id === b.booking_id);
+    });
+    assert.equal(pastUnreviewed.length, 10);
+
+    for (const l of targetListings) {
+        const listBookings = pastUnreviewed.filter((b) => b.listing_id === l.listing_id);
+        assert.equal(listBookings.length, 5);
+        assert.equal(new Set(listBookings.map((b) => b.user_id)).size, 5);
+    }
+
+    const distinctPairs = new Set(pastUnreviewed.map((b) => `${b.listing_id}:${b.user_id}`));
+    assert.equal(distinctPairs.size, 10);
+
+    // Ensure no overlaps with existing bookings on either listing
+    for (const l of targetListings) {
+        const active = bookings
+            .filter((b) => b.listing_id === l.listing_id && !b.canceled_on)
+            .sort((a, b) => a.check_in_date.localeCompare(b.check_in_date));
+        for (let i = 1; i < active.length; i += 1) {
+            assert.ok(active[i - 1].check_out_date <= active[i].check_in_date);
+        }
+    }
+
+    await seedUnreviewedBookings.down(knex);
+    assert.equal(
+        knex.tables.booking.filter((b) => targetListings.some((l) => l.listing_id === b.listing_id)).length,
+        2,
+    );
 });
