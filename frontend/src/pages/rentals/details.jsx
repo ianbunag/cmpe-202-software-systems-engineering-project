@@ -82,7 +82,7 @@ export function RentalDetails({rental, stay, photoActions = null, sidebar = null
 
             <Grid container spacing={4}>
                 <Grid size={{xs: 12, md: 7}}>
-                    <RentalPhotos name={rental.name} photos={rental.photos}/>
+                    <RentalPhotos name={rental.name} photos={rental.photos} autoPlay/>
                     {photoActions && <Box sx={{mt: 2}}>{photoActions}</Box>}
                 </Grid>
                 <Grid size={{xs: 12, md: 5}}>

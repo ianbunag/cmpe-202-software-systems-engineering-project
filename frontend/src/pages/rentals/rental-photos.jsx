@@ -5,23 +5,47 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import {apiFetch} from '../../services/api.js';
 
-export default function RentalPhotos({name, photos}) {
+export default function RentalPhotos({name, photos, autoPlay = false}) {
     const [selected, setSelected] = useState(0);
-    const photo = photos[selected];
+    const [manuallySelected, setManuallySelected] = useState(false);
+
+    useEffect(() => {
+        if (!autoPlay || manuallySelected || photos.length < 2) return undefined;
+        const timer = setInterval(() => {
+            setSelected(index => (index + 1) % photos.length);
+        }, 3000);
+        return () => clearInterval(timer);
+    }, [autoPlay, manuallySelected, photos.length]);
+
+    function selectPhoto(index) {
+        setManuallySelected(true);
+        setSelected(index);
+    }
 
     return (
         <Box>
-            <Box sx={{aspectRatio: '4 / 3', borderRadius: 2, overflow: 'hidden', bgcolor: 'action.hover'}}>
-                {photo
-                    ? <AuthenticatedImage key={photo.id} url={photo.url} alt={`${name}, photo ${selected + 1} of ${photos.length}`}/>
-                    : <EmptyPhoto/>}
+            <Box sx={{position: 'relative', aspectRatio: '4 / 3', borderRadius: 2, overflow: 'hidden', bgcolor: 'action.hover'}}>
+                {photos.length ? photos.map((photo, index) => (
+                    <Box
+                        key={photo.id}
+                        aria-hidden={index !== selected}
+                        sx={{
+                            position: 'absolute', inset: 0,
+                            opacity: index === selected ? 1 : 0,
+                            transition: 'opacity 700ms ease-in-out',
+                            '@media (prefers-reduced-motion: reduce)': {transition: 'none'},
+                        }}
+                    >
+                        <AuthenticatedImage url={photo.url} alt={`${name}, photo ${index + 1} of ${photos.length}`}/>
+                    </Box>
+                )) : <EmptyPhoto/>}
             </Box>
             {photos.length > 1 && (
                 <Stack direction="row" spacing={1} sx={{mt: 1, overflowX: 'auto'}}>
                     {photos.map((thumbnail, index) => (
                         <ButtonBase
                             key={thumbnail.id}
-                            onClick={() => setSelected(index)}
+                            onClick={() => selectPhoto(index)}
                             aria-label={`Show photo ${index + 1}`}
                             aria-pressed={index === selected}
                             sx={{
