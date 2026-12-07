@@ -1,5 +1,6 @@
 import {BrowserRouter, Route, Routes} from 'react-router';
 import GuardedPage from './components/guarded-page.jsx';
+import NavigationScroll from './components/navigation-scroll.jsx';
 import HostDashboardPage from './pages/host/index.jsx';
 import MyListingsPage from './pages/listings/index.jsx';
 import CompanyDetailsPage from './pages/company-details.jsx';
@@ -24,6 +25,7 @@ import ManagementPage from './pages/management/index.jsx';
 export default function AppRouter() {
     return (
         <BrowserRouter>
+            <NavigationScroll/>
             <Routes>
                 <Route path="/logout" element={<LogoutPage/>}/>
                 <Route element={<RootLayout/>}>
