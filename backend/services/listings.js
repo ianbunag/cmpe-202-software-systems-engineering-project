@@ -1,4 +1,4 @@
-import {LISTING_COLUMNS, toRental} from './rentals.js';
+import {findReviewDetails, LISTING_COLUMNS, toRental} from './rentals.js';
 
 // Host readers may see pending listings too, but never soft-deleted listings.
 export async function findListing(database, listingId, viewerId) {
@@ -9,7 +9,7 @@ export async function findListing(database, listingId, viewerId) {
         .first();
     if (!listing) return null;
 
-    const [photos, bookings, availability] = await Promise.all([
+    const [photos, bookings, availability, reviewDetails] = await Promise.all([
         database('listing_photo').select('photo_id').where({listing_id: listingId})
             .orderBy([{column: 'display_order'}, {column: 'photo_id'}]),
         database('booking').where({listing_id: listingId}).whereNull('canceled_on').count({count: '*'}).first(),
@@ -18,10 +18,12 @@ export async function findListing(database, listingId, viewerId) {
                 database.raw("DATE_FORMAT(availability_date, '%Y-%m-%d') AS availability_date"))
             .where({listing_id: listingId})
             .orderBy(['schedule_type', 'availability_date', 'day_of_week', 'start_time']),
+        findReviewDetails(database, listing.listing_id),
     ]);
     const rental = toRental(listing, null, {
         availableTimes: [], scheduleOpen: false, hasBookingConflict: false,
         timesBooked: Number(bookings.count), photoIds: [],
+        ...reviewDetails,
     });
     return {
         ...rental,

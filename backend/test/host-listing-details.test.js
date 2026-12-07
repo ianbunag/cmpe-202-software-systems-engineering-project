@@ -13,35 +13,75 @@ const LISTING = {
     approved_on: null, deleted_on: null,
 };
 
-function databaseFixture(listing = LISTING) {
+function databaseFixture(listing = LISTING, reviews = [
+    {review_id: '10', listing_id: '123', user_id: '7', rating: 5, comment: 'Great stay', created_at: '2026-11-20T10:00:00Z'},
+    {review_id: '11', listing_id: '123', user_id: '8', rating: 4, comment: 'Very cozy', created_at: '2026-11-21T10:00:00Z'},
+]) {
+    const users = [
+        {user_id: '7', name: 'Ada Lovelace'},
+        {user_id: '8', name: 'Grace Hopper'},
+    ];
     const tables = {
         listing: listing ? [listing] : [],
         listing_photo: [{photo_id: '7', listing_id: '123', mime_type: 'image/png', photo_data: Buffer.from('photo')}],
         booking: [{listing_id: '123', canceled_on: null}, {listing_id: '123', canceled_on: '2026-01-01'}],
         listing_availability: [{listing_id: '123', schedule_type: 'weekly', day_of_week: 1, start_time: '09:00:00', end_time: '17:00:00', is_available: 0}],
+        review: reviews,
     };
     const queries = [];
     const database = (table) => {
-        const query = {table, filters: [], selected: []};
+        const query = {table, filters: [], whereInFilters: [], selected: []};
         queries.push(query);
-        let count = false;
+        let countAlias = null;
+        let avgAlias = null;
+        let groupField = null;
+        let joinedUser = false;
+        let rowLimit = null;
         const result = () => {
             const base = table === 'listing_photo as photo'
                 ? tables.listing_photo.flatMap((photo) => tables.listing.filter((row) => row.listing_id === photo.listing_id).map((row) => ({...row, ...photo})))
-                : tables[table];
-            const rows = base.filter((row) => query.filters.every(([field, value]) => {
+                : table === 'review' && joinedUser
+                    ? tables.review.map((row) => ({...row, reviewer_name: users.find((u) => u.user_id === row.user_id)?.name ?? ''}))
+                    : tables[table];
+            let rows = base.filter((row) => query.filters.every(([field, value]) => {
                 const actual = row[field.split('.').at(-1)];
                 return value === null ? actual == null : String(actual) === String(value);
+            }) && query.whereInFilters.every(([field, values]) => {
+                const actual = String(row[field.split('.').at(-1)]);
+                return values.map(String).includes(actual);
             }));
-            return count ? [{count: String(rows.length)}] : rows;
+            if (groupField && !rows.length) return [];
+            if (avgAlias || countAlias) {
+                const summary = {};
+                if (groupField && rows.length) summary[groupField] = rows[0][groupField];
+                if (avgAlias) {
+                    const [alias, col] = Object.entries(avgAlias)[0];
+                    summary[alias] = String(rows.reduce((sum, r) => sum + Number(r[col]), 0) / rows.length);
+                }
+                if (countAlias) {
+                    const [alias] = Object.entries(countAlias)[0];
+                    summary[alias] = String(rows.length);
+                }
+                return [summary];
+            }
+            if (rowLimit != null) rows = rows.slice(0, rowLimit);
+            return rows;
         };
         return {
             select(...columns) {query.selected = columns.flat(); return this;},
-            where(filters) {query.filters.push(...Object.entries(filters)); return this;},
+            where(fieldOrFilters, value) {
+                if (typeof fieldOrFilters === 'string') query.filters.push([fieldOrFilters, value]);
+                else query.filters.push(...Object.entries(fieldOrFilters));
+                return this;
+            },
+            whereIn(field, values) {query.whereInFilters.push([field, values]); return this;},
             whereNull(field) {query.filters.push([field, null]); return this;},
-            join() {return this;},
+            join(target) {if (target === 'app_user') joinedUser = true; return this;},
             orderBy(order) {query.order = order; return this;},
-            count() {count = true; return this;},
+            groupBy(field) {groupField = field; return this;},
+            limit(n) {rowLimit = n; return this;},
+            avg(spec) {avgAlias = spec; return this;},
+            count(spec) {countAlias = spec; return this;},
             async first() {return result()[0];},
             then(resolve, reject) {return Promise.resolve(result()).then(resolve, reject);},
         };
@@ -60,12 +100,26 @@ test('host details show pending listings to owner and other hosts with server-de
     assert.equal(owner.address.latitude, 37.3);
     assert.deepEqual(owner.photos, [{id: '7', url: '/host/listings/123/photos/7'}]);
     assert.equal(owner.availability[0].is_available, false);
+    assert.equal(owner.rating, 4.5);
+    assert.equal(owner.reviewCount, 2);
+    assert.deepEqual(owner.reviews, [
+        {id: '10', rating: 5, comment: 'Great stay', reviewerName: 'Ada', createdAt: '2026-11-20T10:00:00.000Z'},
+        {id: '11', rating: 4, comment: 'Very cozy', reviewerName: 'Grace', createdAt: '2026-11-21T10:00:00.000Z'},
+    ]);
     assert.equal('host_id' in owner, false);
     assert.equal('photo_data' in owner, false);
     assert.equal((await findListing(database, '123', 99)).isOwner, false);
     assert.equal((await findListing(database, '123', null)).isOwner, false);
     assert.deepEqual(queries[0].filters, [['listing_id', '123'], ['deleted_on', null]]);
     assert.deepEqual(queries[1].order, [{column: 'display_order'}, {column: 'photo_id'}]);
+});
+
+test('host details return empty reviews and null rating when a listing has no reviews', async () => {
+    const {database} = databaseFixture(LISTING, []);
+    const owner = await findListing(database, '123', 42);
+    assert.equal(owner.rating, null);
+    assert.equal(owner.reviewCount, 0);
+    assert.deepEqual(owner.reviews, []);
 });
 
 test('host details hide missing and soft-deleted listings without loading their child data', async () => {
